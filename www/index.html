@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>单词打卡</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; background:#f0f4f8; min-height:100vh; padding:16px; }
+  .wrap { max-width:520px; margin:0 auto; }
+  .header { background:linear-gradient(135deg,#4299e1,#667eea); border-radius:16px; padding:30px 20px; color:#fff; text-align:center; margin-bottom:20px; }
+  .header h1 { font-size:24px; margin-bottom:8px; }
+  .header p { font-size:14px; opacity:.92; }
+  .menu { display:flex; flex-direction:column; gap:12px; }
+  .menu-item { background:#fff; border-radius:16px; padding:24px 20px; display:flex; align-items:center; gap:16px; text-decoration:none; color:#2d3748; box-shadow:0 2px 8px rgba(0,0,0,.06); }
+  .menu-item:active { transform:scale(.98); }
+  .icon { width:56px; height:56px; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:28px; }
+  .icon.morning { background:linear-gradient(135deg,#f6d365,#fda085); }
+  .icon.night { background:linear-gradient(135deg,#667eea,#764ba2); }
+  .info h2 { font-size:18px; margin-bottom:4px; }
+  .info p { font-size:13px; color:#718096; }
+  .arrow { margin-left:auto; color:#cbd5e0; font-size:20px; }
+  .footer { text-align:center; margin-top:30px; color:#a0aec0; font-size:12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <h1>? 高中单词打卡</h1>
+    <p>外研版 必修第一册 · 每天一单元</p>
+  </div>
+  
+  <div class="menu">
+    <a class="menu-item" href="words.html">
+      <div class="icon morning">?</div>
+      <div class="info">
+        <h2>早读单词卡</h2>
+        <p>学习新单词 · 发音跟读 · 自测标记</p>
+      </div>
+      <div class="arrow">?</div>
+    </a>
+    
+    <a class="menu-item" href="quiz.html">
+      <div class="icon night">?</div>
+      <div class="info">
+        <h2>晚间大检查</h2>
+        <p>60题测试 · 语音拼读 · 自动判分</p>
+      </div>
+      <div class="arrow">?</div>
+    </a>
+  </div>
+  
+  <div class="footer">
+    <p>Day 1 · Unit 1 A New Start</p>
+    <p style="margin-top:8px;">? 发音 | ? 语音识别 | ?? 拼写练习</p>
+  </div>
+</div>
+</body>
+</html>
