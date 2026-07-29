@@ -233,18 +233,14 @@ function renderAllQuestions() {
     let inner = '<div class="q-num">第 ' + (i+1) + ' 题 / ' + TOTAL + ' — ' + getSectionLabel(i) + '</div>';
 
     if (q.type === 'spelling') {
-      inner += '<div class="q-prompt">📢 请先读出单词，再逐个字母拼读：</div>';
+      inner += '<div class="q-prompt">📢 看中文，先读出单词，再逐个字母拼读：</div>';
       inner += '<div class="q-meaning">🇨🇳 ' + q.meaning + '</div>';
-      inner += '<div class="spell-display" id="spellDisplay' + i + '">' + (q.spelling || '') + '</div>';
-      if (q.phonetic) {
-        inner += '<div class="q-phonetic">音标: ' + q.phonetic + '</div>';
-      }
       inner += '<div class="spell-input-area">';
-      inner += '<input type="text" id="spellInput' + i + '" placeholder="输入你拼读的单词（如 pressure）" onchange="saveSpellAnswer(' + i + ')">';
+      inner += '<input type="text" id="spellInput' + i + '" placeholder="手动输入拼读的单词...">';
       inner += '<button class="voice-btn" id="voiceBtn' + i + '" onclick="startVoice(' + i + ')">🎤 语音识别拼读</button>';
       inner += '<div class="voice-result" id="voiceResult' + i + '"></div>';
       inner += '</div>';
-      inner += '<div class="parent-mode-hint" id="parentHint' + i + '">👨‍👩‍👧 家长模式：请家长听孩子拼读后，输入孩子拼的单词并自评</div>';
+      inner += '<div class="parent-mode-hint" id="parentHint' + i + '">👨‍👩‍👧 家长模式：请家长听孩子拼读后，手动输入单词并自评</div>';
     } else {
       // Multiple choice types
       inner += '<div class="q-prompt">' + (q.type === 'cn_to_en' ? '🇨🇳→🇬🇧 请选择对应的英文：' : q.type === 'en_to_cn' ? '🇬🇧→🇨🇳 请选择对应的中文：' : '🔍 请选择「' + q.word + '」的正确释义：') + '</div>';
@@ -351,11 +347,8 @@ function startVoice(idx) {
     userAnswers[idx] = cleaned;
     answers[idx] = QUESTIONS[idx].word.toLowerCase();
 
-    const correct = QUESTIONS[idx].word.toLowerCase();
-    const isCorrect = cleaned === correct || transcript.toLowerCase().includes(correct);
-    resultDiv.innerHTML = isCorrect
-      ? '<span style="color:#27ae60;">✅ 识别结果: "' + transcript + '" — 正确！</span>'
-      : '<span style="color:#e74c3c;">❌ 识别结果: "' + transcript + '" — 应该是: ' + correct + '</span>';
+    // Show only the recognized word — do NOT reveal correct/incorrect
+    resultDiv.innerHTML = '<span style="color:#f39c12;">🎙 识别结果: <b>' + transcript + '</b></span>';
 
     btn.classList.remove('listening');
     btn.textContent = '🎤 语音识别拼读';
@@ -383,25 +376,13 @@ function startVoice(idx) {
 }
 
 function checkSpelling(idx) {
-  // For spelling: compare user's typed word with correct word
+  // Just save the answer — no hint/reveal during quiz
   const input = document.getElementById('spellInput' + idx);
-  if (!input) return;
+  if (!input || !input.value.trim()) return;
   const userWord = input.value.trim().toLowerCase();
   const correctWord = QUESTIONS[idx].word.toLowerCase();
   userAnswers[idx] = userWord;
   answers[idx] = correctWord;
-
-  const fb = document.getElementById('fb' + idx);
-  if (userWord === correctWord) {
-    fb.className = 'feedback correct-fb show';
-    fb.innerHTML = '✅ 正确！拼写完全正确！';
-  } else if (userWord && correctWord.includes(userWord) && userWord.length >= correctWord.length * 0.6) {
-    fb.className = 'feedback wrong-fb show';
-    fb.innerHTML = '⚠ 接近正确！你拼的是 "' + userWord + '"，正确答案是 "' + correctWord + '"';
-  } else if (userWord) {
-    fb.className = 'feedback wrong-fb show';
-    fb.innerHTML = '❌ 不正确。你拼的是 "' + userWord + '"，正确答案是 "' + correctWord + '"';
-  }
   document.getElementById('parentHint' + idx).style.display = 'none';
 }
 
