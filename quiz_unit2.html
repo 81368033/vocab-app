@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Day2 晚间大检查 — Exploring English</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: #1a1a2e; color: #eee; min-height: 100vh;
+  padding: 10px; display: flex; flex-direction: column; align-items: center;
+}
+.header {
+  text-align: center; padding: 20px 10px; width: 100%; max-width: 600px;
+}
+.header h1 { font-size: 1.5em; color: #e94560; margin-bottom: 4px; }
+.header p { font-size: 0.9em; color: #aaa; }
+.score-bar {
+  width: 100%; max-width: 600px; background: rgba(255,255,255,0.05);
+  border-radius: 12px; padding: 12px 15px; margin: 8px 0;
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 0.95em;
+}
+.score-bar .score { color: #0f3460; background: #e94560; padding: 4px 14px; border-radius: 20px; font-weight: 700; }
+.section-label {
+  width: 100%; max-width: 600px; padding: 15px 0 5px 0; text-align: center;
+  font-size: 0.85em; color: #888; letter-spacing: 2px;
+}
+.section-label.active { color: #e94560; }
+/* Progress bar */
+.progress-wrap {
+  width: 100%; max-width: 600px; height: 4px; background: rgba(255,255,255,0.1);
+  border-radius: 2px; margin: 5px 0; overflow: hidden;
+}
+.progress-fill {
+  height: 100%; background: linear-gradient(90deg, #e94560, #f39c12);
+  border-radius: 2px; transition: width 0.3s;
+}
+/* Question Card */
+.q-card {
+  width: 100%; max-width: 600px; background: #16213e; border-radius: 16px;
+  padding: 25px 20px; margin: 8px 0; box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+  display: none;
+}
+.q-card.current { display: block; }
+.q-card.done { display: none; }
+.q-num { font-size: 0.8em; color: #888; margin-bottom: 8px; }
+.q-prompt { font-size: 1.3em; font-weight: 600; margin-bottom: 15px; color: #fff; }
+.q-word { font-size: 2em; font-weight: 700; color: #e94560; margin-bottom: 12px; }
+.q-phonetic { font-size: 1em; color: #888; margin-bottom: 10px; }
+.q-meaning { font-size: 1.2em; color: #f39c12; margin-bottom: 12px; }
+/* Spelling section */
+.spell-display {
+  font-size: 1.6em; font-weight: 700; color: #0f3460; background: #f39c12;
+  padding: 12px 20px; border-radius: 10px; letter-spacing: 4px;
+  text-align: center; margin: 10px 0;
+}
+.spell-input-area {
+  display: flex; flex-direction: column; gap: 10px; margin-top: 10px;
+}
+.spell-input-area input {
+  width: 100%; padding: 14px; border-radius: 10px; border: 2px solid #333;
+  background: #1a1a2e; color: white; font-size: 1.1em; text-align: center;
+  outline: none; transition: border-color 0.2s;
+}
+.spell-input-area input:focus { border-color: #e94560; }
+.voice-btn {
+  width: 100%; padding: 12px; border-radius: 10px; border: none;
+  background: #e94560; color: white; font-size: 1em; font-weight: 600;
+  cursor: pointer; margin-top: 5px; transition: all 0.2s;
+}
+.voice-btn:active { background: #c0392b; }
+.voice-btn.listening { background: #27ae60; animation: pulse2 1s infinite; }
+@keyframes pulse2 { 0%,100% { box-shadow: 0 0 0 0 rgba(39,174,96,0.4); } 50% { box-shadow: 0 0 0 15px rgba(39,174,96,0); } }
+.voice-result {
+  text-align: center; padding: 8px; margin-top: 5px; border-radius: 8px;
+  font-size: 0.9em;
+}
+/* Multiple choice */
+.options { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.option-btn {
+  padding: 14px 16px; border-radius: 10px; border: 2px solid #333;
+  background: #1a1a2e; color: #ddd; font-size: 1em; text-align: left;
+  cursor: pointer; transition: all 0.2s;
+}
+.option-btn:hover, .option-btn:active { border-color: #e94560; background: #16213e; }
+.option-btn.selected { border-color: #e94560; background: rgba(233,69,96,0.15); }
+.option-btn.correct { border-color: #27ae60; background: rgba(39,174,96,0.2); color: #27ae60; }
+.option-btn.wrong { border-color: #e74c3c; background: rgba(231,76,60,0.2); color: #e74c3c; }
+/* Feedback */
+.feedback {
+  text-align: center; padding: 10px; margin-top: 8px; border-radius: 8px;
+  font-weight: 600; display: none;
+}
+.feedback.show { display: block; }
+.feedback.correct-fb { background: rgba(39,174,96,0.15); color: #27ae60; }
+.feedback.wrong-fb { background: rgba(231,76,60,0.15); color: #e74c3c; }
+/* Navigation */
+.nav-btns {
+  width: 100%; max-width: 600px; display: flex; gap: 10px; margin: 10px 0;
+}
+.nav-btn {
+  flex: 1; padding: 12px; border-radius: 10px; border: 1px solid #333;
+  background: #16213e; color: #ddd; font-size: 0.95em; cursor: pointer;
+  transition: all 0.2s;
+}
+.nav-btn:active { background: #0f3460; }
+.nav-btn:disabled { opacity: 0.3; cursor: default; }
+.nav-btn.submit { background: #e94560; border-color: #e94560; color: white; font-weight: 700; }
+/* Summary Page */
+.summary {
+  width: 100%; max-width: 600px; background: #16213e; border-radius: 16px;
+  padding: 25px 20px; margin: 10px 0; display: none;
+}
+.summary.show { display: block; }
+.summary h2 { color: #e94560; text-align: center; margin-bottom: 15px; }
+.summary .total-score {
+  text-align: center; font-size: 3em; font-weight: 900; color: #f39c12;
+  margin: 10px 0;
+}
+.summary .section-score {
+  display: flex; flex-wrap: wrap; gap: 10px; justify-content: center;
+  margin: 15px 0;
+}
+.summary .section-score div {
+  background: rgba(255,255,255,0.05); padding: 10px 16px; border-radius: 10px;
+  text-align: center; font-size: 0.85em;
+}
+.summary .section-score div b { color: #e94560; font-size: 1.2em; }
+.wrong-list {
+  margin-top: 15px; max-height: 400px; overflow-y: auto;
+}
+.wrong-item {
+  background: rgba(231,76,60,0.1); border-left: 3px solid #e74c3c;
+  padding: 10px 12px; margin: 8px 0; border-radius: 0 8px 8px 0;
+  font-size: 0.9em; line-height: 1.6;
+}
+.wrong-item .correct-answer { color: #27ae60; font-weight: 600; }
+/* Retry */
+.retry-btn {
+  width: 100%; padding: 14px; border-radius: 10px; border: none;
+  background: #e94560; color: white; font-size: 1.1em; font-weight: 700;
+  cursor: pointer; margin-top: 15px;
+}
+.parent-mode-hint {
+  background: rgba(243,156,18,0.1); border: 1px solid rgba(243,156,18,0.3);
+  border-radius: 10px; padding: 10px; margin: 8px 0; font-size: 0.85em;
+  color: #f39c12; text-align: center; display: none;
+}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>🌙 Day 2 晚间大检查</h1>
+  <p>Exploring English — 60 题 | 语音拼读+中英互译+词义辨析</p>
+</div>
+
+<div class="score-bar">
+  <span>📝 答题进度</span>
+  <span class="score" id="liveScore">0/60</span>
+</div>
+<div class="progress-wrap"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+
+<div id="sectionLabel" class="section-label active">🎤 语音拼读 (10题)</div>
+
+<div id="questionsContainer"></div>
+
+<div id="summaryPage" class="summary">
+  <h2>📊 测验报告</h2>
+  <div class="total-score" id="totalScore">0</div>
+  <div style="text-align:center;color:#aaa;">总分 / 60</div>
+  <div class="section-score" id="sectionScores"></div>
+  <div class="wrong-list" id="wrongList"></div>
+  <button class="retry-btn" onclick="location.reload()">🔄 重新测验</button>
+</div>
+
+<div class="nav-btns" id="navBtns">
+  <button class="nav-btn" id="prevQBtn" onclick="prevQuestion()" disabled>⬅ 上一题</button>
+  <button class="nav-btn submit" id="submitBtn" onclick="submitQuiz()">📋 提交全部</button>
+  <button class="nav-btn" id="nextQBtn" onclick="nextQuestion()">下一题 ➡</button>
+</div>
+
+<script>
+const QUESTIONS = [{"type": "spelling", "word": "entrance", "meaning": "n.大门（口），入口（处）", "phonetic": "/ˈentrəns/", "spelling": "e-n-t-r-a-n-c-e"}, {"type": "spelling", "word": "intend", "meaning": "v.计划，打算", "phonetic": "/ɪnˈtend/", "spelling": "i-n-t-e-n-d"}, {"type": "spelling", "word": "elevator", "meaning": "n.（美）电梯，升降机", "phonetic": "/ˈelɪveɪtə(r)/", "spelling": "e-l-e-v-a-t-o-r"}, {"type": "spelling", "word": "lift", "meaning": "n.（英）电梯，升降机", "phonetic": "/lɪft/", "spelling": "l-i-f-t"}, {"type": "spelling", "word": "visible", "meaning": "adj.看得见的，可见的", "phonetic": "/ˈvɪzəbl/", "spelling": "v-i-s-i-b-l-e"}, {"type": "spelling", "word": "eggplant", "meaning": "n.茄子", "phonetic": "/ˈeɡplɑːnt/", "spelling": "e-g-g-p-l-a-n-t"}, {"type": "spelling", "word": "exit", "meaning": "n.出口", "phonetic": "/ˈeksɪt/", "spelling": "e-x-i-t"}, {"type": "spelling", "word": "subway", "meaning": "n.（美）地铁", "phonetic": "/ˈsʌbweɪ/", "spelling": "s-u-b-w-a-y"}, {"type": "spelling", "word": "wicked", "meaning": "adj.缺德的，邪恶的；很棒的，极好的", "phonetic": "/ˈwɪkɪd/", "spelling": "w-i-c-k-e-d"}, {"type": "spelling", "word": "seasick", "meaning": "adj.晕船的", "phonetic": "/ˈsiːsɪk/", "spelling": "s-e-a-s-i-c-k"}, {"type": "cn_to_en", "word": "downtown", "meaning": "adj.在城镇中心区的，在闹市区的", "options": ["aware", "wicked", "downtown", "sculpture"], "answer": "downtown"}, {"type": "cn_to_en", "word": "opposing", "meaning": "adj.（观点、意见等）相反的，相对立的", "options": ["organization", "opposing", "title", "lift"], "answer": "opposing"}, {"type": "cn_to_en", "word": "exit", "meaning": "n.出口", "options": ["creativity", "subway", "exit", "forum"], "answer": "exit"}, {"type": "cn_to_en", "word": "context", "meaning": "n.上下文，语境", "options": ["throat", "comment", "context", "forum"], "answer": "context"}, {"type": "cn_to_en", "word": "wicked", "meaning": "adj.缺德的，邪恶的；很棒的，极好的", "options": ["organization", "wicked", "base", "motorway"], "answer": "wicked"}, {"type": "cn_to_en", "word": "reflect", "meaning": "v.显示，反映", "options": ["unfamiliar", "reflect", "resource", "forum"], "answer": "reflect"}, {"type": "cn_to_en", "word": "capitalized", "meaning": "adj.大写的", "options": ["apartment", "capitalized", "forum", "carsick"], "answer": "capitalized"}, {"type": "cn_to_en", "word": "title", "meaning": "n.题目，标题", "options": ["homesick", "pine", "title", "addition"], "answer": "title"}, {"type": "cn_to_en", "word": "throat", "meaning": "n.喉咙，咽喉", "options": ["organization", "throat", "wicked", "behavior"], "answer": "throat"}, {"type": "cn_to_en", "word": "intend", "meaning": "v.计划，打算", "options": ["pineapple", "underground", "intend", "subway"], "answer": "intend"}, {"type": "cn_to_en", "word": "negative", "meaning": "adj.消极的，负面的", "options": ["negative", "forum", "error", "pineapple"], "answer": "negative"}, {"type": "cn_to_en", "word": "unfamiliar", "meaning": "adj.不熟悉的，不了解的", "options": ["wicked", "context", "unfamiliar", "lift"], "answer": "unfamiliar"}, {"type": "cn_to_en", "word": "carsick", "meaning": "adj.晕车的", "options": ["carsick", "intend", "underground", "capitalized"], "answer": "carsick"}, {"type": "cn_to_en", "word": "confusing", "meaning": "adj.令人困惑的", "options": ["confusing", "motorway", "remind", "wicked"], "answer": "confusing"}, {"type": "cn_to_en", "word": "base", "meaning": "v.以…为基础 n.基础；根基", "options": ["unique", "base", "seasick", "airsick"], "answer": "base"}, {"type": "cn_to_en", "word": "organization", "meaning": "n.组织，团体，机构", "options": ["odd", "sculpture", "organization", "aware"], "answer": "organization"}, {"type": "cn_to_en", "word": "likely", "meaning": "adj.可能的，可能发生的", "options": ["likely", "informal", "ham", "behavior"], "answer": "likely"}, {"type": "cn_to_en", "word": "behavior", "meaning": "n.举止，行为", "options": ["wicked", "section", "carsick", "behavior"], "answer": "behavior"}, {"type": "cn_to_en", "word": "alarm", "meaning": "n.警报器；闹钟 v.使惊恐", "options": ["unique", "boot", "carsick", "alarm"], "answer": "alarm"}, {"type": "cn_to_en", "word": "lift", "meaning": "n.（英）电梯，升降机", "options": ["lift", "remind", "likely", "highway"], "answer": "lift"}, {"type": "en_to_cn", "word": "actually", "meaning": "adv.事实上，实际上", "options": ["n.举止，行为", "adj.看得见的，可见的", "n.（美）汽油", "adv.事实上，实际上"], "answer": "adv.事实上，实际上"}, {"type": "en_to_cn", "word": "capitalized", "meaning": "adj.大写的", "options": ["adj.独一无二的，独特的", "adj.大写的", "n.菠萝", "adj.晕车的"], "answer": "adj.大写的"}, {"type": "en_to_cn", "word": "sculpture", "meaning": "n.雕像，雕刻品，雕塑作品", "options": ["n.雕像，雕刻品，雕塑作品", "n.资料，（教学）资源", "adj.晕船的", "n.题目，标题"], "answer": "n.雕像，雕刻品，雕塑作品"}, {"type": "en_to_cn", "word": "resource", "meaning": "n.资料，（教学）资源", "options": ["v.以…为基础 n.基础；根基", "n.资料，（教学）资源", "adj.在城镇中心区的，在闹市区的", "n.松树"], "answer": "n.资料，（教学）资源"}, {"type": "en_to_cn", "word": "boot", "meaning": "n.靴子", "options": ["n.蛙，青蛙", "n.靴子", "n.组织，团体，机构", "n.（英）汽油"], "answer": "n.靴子"}, {"type": "en_to_cn", "word": "ham", "meaning": "n.火腿", "options": ["n.火腿", "adv.相当，颇", "n.事故，灾难", "n.（英）电梯，升降机"], "answer": "n.火腿"}, {"type": "en_to_cn", "word": "petrol", "meaning": "n.（英）汽油", "options": ["n.（英）汽油", "adj.意识到的，明白的", "v.联系，联络", "n.（美）汽油"], "answer": "n.（英）汽油"}, {"type": "en_to_cn", "word": "error", "meaning": "n.错误，谬误", "options": ["adj.缺德的，邪恶的；很棒的，极好的", "n.错误，谬误", "adj.令人困惑的", "n.出口"], "answer": "n.错误，谬误"}, {"type": "en_to_cn", "word": "wicked", "meaning": "adj.缺德的，邪恶的；很棒的，极好的", "options": ["n.创造性，创造力", "adj.缺德的，邪恶的；很棒的，极好的", "n.（美）电梯，升降机", "adj.可能的，可能发生的"], "answer": "adj.缺德的，邪恶的；很棒的，极好的"}, {"type": "en_to_cn", "word": "lift", "meaning": "n.（英）电梯，升降机", "options": ["adv.事实上，实际上", "n.（英）电梯，升降机", "adv.在楼下", "n.（美）地铁"], "answer": "n.（英）电梯，升降机"}, {"type": "en_to_cn", "word": "seasick", "meaning": "adj.晕船的", "options": ["adv.事实上，实际上", "n.资料，（教学）资源", "adj.晕船的", "n.事故，灾难"], "answer": "adj.晕船的"}, {"type": "en_to_cn", "word": "elevator", "meaning": "n.（美）电梯，升降机", "options": ["n.靴子", "n.（美）地铁", "n.茄子", "n.（美）电梯，升降机"], "answer": "n.（美）电梯，升降机"}, {"type": "en_to_cn", "word": "title", "meaning": "n.题目，标题", "options": ["adj.看得见的，可见的", "n.茄子", "adj.可能的，可能发生的", "n.题目，标题"], "answer": "n.题目，标题"}, {"type": "en_to_cn", "word": "downtown", "meaning": "adj.在城镇中心区的，在闹市区的", "options": ["adj.在城镇中心区的，在闹市区的", "n.举止，行为", "n.（英）电梯，升降机", "n.组织，团体，机构"], "answer": "adj.在城镇中心区的，在闹市区的"}, {"type": "en_to_cn", "word": "base", "meaning": "v.以…为基础 n.基础；根基", "options": ["n.（因特网上的）论坛，讨论区", "n.喉咙，咽喉", "v.以…为基础 n.基础；根基", "adj.奇特的，古怪的"], "answer": "v.以…为基础 n.基础；根基"}, {"type": "en_to_cn", "word": "reflect", "meaning": "v.显示，反映", "options": ["n.警报器；闹钟 v.使惊恐", "v.以…为基础 n.基础；根基", "n.靴子", "v.显示，反映"], "answer": "v.显示，反映"}, {"type": "en_to_cn", "word": "subway", "meaning": "n.（美）地铁", "options": ["n.菠萝", "n.题目，标题", "n.（美）地铁", "n.雕像，雕刻品，雕塑作品"], "answer": "n.（美）地铁"}, {"type": "en_to_cn", "word": "pineapple", "meaning": "n.菠萝", "options": ["adj.大写的", "n.茄子", "adj.创造（性）的", "n.菠萝"], "answer": "n.菠萝"}, {"type": "en_to_cn", "word": "pine", "meaning": "n.松树", "options": ["n.错误，谬误", "adj.消极的，负面的", "n.（英）汽油", "n.松树"], "answer": "n.松树"}, {"type": "en_to_cn", "word": "alarm", "meaning": "n.警报器；闹钟 v.使惊恐", "options": ["adj.晕船的", "n.松树", "n.警报器；闹钟 v.使惊恐", "n.（英）地铁"], "answer": "n.警报器；闹钟 v.使惊恐"}, {"type": "discrimination", "word": "seasick", "meaning": "adj.晕船的", "options": ["adj.晕船的", "n.（美）电梯，升降机", "n.大门（口），入口（处）", "adj.晕机的"], "answer": "adj.晕船的"}, {"type": "discrimination", "word": "opposing", "meaning": "adj.（观点、意见等）相反的，相对立的", "options": ["adj.晕机的", "n.（英）汽油", "adj.晕车的", "adj.（观点、意见等）相反的，相对立的"], "answer": "adj.（观点、意见等）相反的，相对立的"}, {"type": "discrimination", "word": "ham", "meaning": "n.火腿", "options": ["n.火腿", "adj.晕船的", "v.以…为基础 n.基础；根基", "adv.在楼下"], "answer": "n.火腿"}, {"type": "discrimination", "word": "frog", "meaning": "n.蛙，青蛙", "options": ["n.增加物，添加物", "n.菠萝", "n.蛙，青蛙", "adj.奇特的，古怪的"], "answer": "n.蛙，青蛙"}, {"type": "discrimination", "word": "eggplant", "meaning": "n.茄子", "options": ["adj.不熟悉的，不了解的", "n.（英）高速公路", "n.茄子", "v.以…为基础 n.基础；根基"], "answer": "n.茄子"}, {"type": "discrimination", "word": "downstairs", "meaning": "adv.在楼下", "options": ["adv.在楼下", "adj.缺德的，邪恶的；很棒的，极好的", "adj.不熟悉的，不了解的", "adj.奇特的，古怪的"], "answer": "adv.在楼下"}, {"type": "discrimination", "word": "apartment", "meaning": "n.（美）一套住房，公寓套房", "options": ["v.提醒，使…想起", "n.蛙，青蛙", "n.（美）一套住房，公寓套房", "n.增加物，添加物"], "answer": "n.（美）一套住房，公寓套房"}, {"type": "discrimination", "word": "carsick", "meaning": "adj.晕车的", "options": ["n.（英）高速公路", "adj.晕车的", "n.创造性，创造力", "adj.创造（性）的"], "answer": "adj.晕车的"}, {"type": "discrimination", "word": "type", "meaning": "n.类型，种类", "options": ["n.区域", "n.（美）一套住房，公寓套房", "n.类型，种类", "adj.不熟悉的，不了解的"], "answer": "n.类型，种类"}, {"type": "discrimination", "word": "capitalized", "meaning": "adj.大写的", "options": ["v.计划，打算", "n.类型，种类", "n.创造性，创造力", "adj.大写的"], "answer": "adj.大写的"}];
+const TOTAL = QUESTIONS.length;
+const S_SPELL = {start: 0, end: 10};
+const S_CNEN = {start: 10, end: 30};
+const S_ENCN = {start: 30, end: 50};
+const S_DISC = {start: 50, end: 60};
+
+let currentQ = 0;
+let answers = new Array(TOTAL).fill(null);
+let userAnswers = new Array(TOTAL).fill(null);
+let speechSupported = false;
+let recognition = null;
+let isListening = false;
+
+// Check speech support
+if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  recognition = new SR();
+  recognition.lang = 'en-US';
+  recognition.continuous = false;
+  recognition.interimResults = false;
+  speechSupported = true;
+}
+
+function getSection(qIdx) {
+  if (qIdx < S_SPELL.end) return 'S_SPELL';
+  if (qIdx < S_CNEN.end) return 'S_CNEN';
+  if (qIdx < S_ENCN.end) return 'S_ENCN';
+  return 'S_DISC';
+}
+
+function getSectionLabel(qIdx) {
+  const s = getSection(qIdx);
+  if (s === 'S_SPELL') return '🎤 语音拼读';
+  if (s === 'S_CNEN') return '🇨🇳→🇬🇧 中译英';
+  if (s === 'S_ENCN') return '🇬🇧→🇨🇳 英译中';
+  return '🔍 词义辨析';
+}
+
+function renderAllQuestions() {
+  const container = document.getElementById('questionsContainer');
+  container.innerHTML = '';
+
+  QUESTIONS.forEach((q, i) => {
+    const div = document.createElement('div');
+    div.className = 'q-card' + (i === 0 ? ' current' : '');
+    div.id = 'qCard' + i;
+
+    let inner = '<div class="q-num">第 ' + (i+1) + ' 题 / ' + TOTAL + ' — ' + getSectionLabel(i) + '</div>';
+
+    if (q.type === 'spelling') {
+      inner += '<div class="q-prompt">📢 请先读出单词，再逐个字母拼读：</div>';
+      inner += '<div class="q-meaning">🇨🇳 ' + q.meaning + '</div>';
+      inner += '<div class="spell-display" id="spellDisplay' + i + '">' + (q.spelling || '') + '</div>';
+      if (q.phonetic) {
+        inner += '<div class="q-phonetic">音标: ' + q.phonetic + '</div>';
+      }
+      inner += '<div class="spell-input-area">';
+      inner += '<input type="text" id="spellInput' + i + '" placeholder="输入你拼读的单词（如 pressure）" onchange="saveSpellAnswer(' + i + ')">';
+      inner += '<button class="voice-btn" id="voiceBtn' + i + '" onclick="startVoice(' + i + ')">🎤 语音识别拼读</button>';
+      inner += '<div class="voice-result" id="voiceResult' + i + '"></div>';
+      inner += '</div>';
+      inner += '<div class="parent-mode-hint" id="parentHint' + i + '">👨‍👩‍👧 家长模式：请家长听孩子拼读后，输入孩子拼的单词并自评</div>';
+    } else {
+      // Multiple choice types
+      inner += '<div class="q-prompt">' + (q.type === 'cn_to_en' ? '🇨🇳→🇬🇧 请选择对应的英文：' : q.type === 'en_to_cn' ? '🇬🇧→🇨🇳 请选择对应的中文：' : '🔍 请选择「' + q.word + '」的正确释义：') + '</div>';
+      if (q.type === 'cn_to_en') {
+        inner += '<div class="q-meaning">' + q.meaning + '</div>';
+      } else {
+        inner += '<div class="q-word">' + q.word + '</div>';
+      }
+      inner += '<div class="options">';
+      q.options.forEach((opt, oi) => {
+        inner += '<button class="option-btn" id="opt' + i + '_' + oi + '" onclick="selectOption(' + i + ', ' + oi + ', '' + opt.replace(/'/g, "\'") + '')">' + String.fromCharCode(65+oi) + '. ' + opt + '</button>';
+      });
+      inner += '</div>';
+    }
+
+    inner += '<div class="feedback" id="fb' + i + '"></div>';
+    div.innerHTML = inner;
+    container.appendChild(div);
+  });
+
+  updateSectionLabel();
+}
+
+function showQuestion(idx) {
+  document.querySelectorAll('.q-card').forEach(c => c.classList.remove('current'));
+  const card = document.getElementById('qCard' + idx);
+  if (card) card.classList.add('current');
+  updateSectionLabel();
+  updateNav();
+}
+
+function updateSectionLabel() {
+  document.getElementById('sectionLabel').textContent = getSectionLabel(currentQ) +
+    ' (' + (getSectionEnd(currentQ) - getSectionStart(currentQ)) + '题)';
+}
+
+function getSectionStart(idx) {
+  const s = getSection(idx);
+  if (s === 'S_SPELL') return S_SPELL.start;
+  if (s === 'S_CNEN') return S_CNEN.start;
+  if (s === 'S_ENCN') return S_ENCN.start;
+  return S_DISC.start;
+}
+
+function getSectionEnd(idx) {
+  const s = getSection(idx);
+  if (s === 'S_SPELL') return S_SPELL.end;
+  if (s === 'S_CNEN') return S_CNEN.end;
+  if (s === 'S_ENCN') return S_ENCN.end;
+  return S_DISC.end;
+}
+
+function saveSpellAnswer(idx) {
+  const input = document.getElementById('spellInput' + idx);
+  if (input) {
+    userAnswers[idx] = input.value.trim().toLowerCase();
+    answers[idx] = QUESTIONS[idx].word.toLowerCase();
+  }
+}
+
+function selectOption(idx, oi, value) {
+  // Deselect all options for this question
+  document.querySelectorAll('#qCard' + idx + ' .option-btn').forEach(b => b.classList.remove('selected'));
+  document.getElementById('opt' + idx + '_' + oi).classList.add('selected');
+  userAnswers[idx] = value;
+  answers[idx] = QUESTIONS[idx].answer;
+}
+
+function startVoice(idx) {
+  if (!speechSupported || !recognition) {
+    document.getElementById('voiceResult' + idx).innerHTML =
+      '<span style="color:#f39c12;">⚠ 浏览器不支持语音识别，请使用家长模式手动输入</span>';
+    document.getElementById('parentHint' + idx).style.display = 'block';
+    return;
+  }
+
+  const btn = document.getElementById('voiceBtn' + idx);
+  const resultDiv = document.getElementById('voiceResult' + idx);
+
+  if (isListening) {
+    recognition.stop();
+    btn.classList.remove('listening');
+    btn.textContent = '🎤 语音识别拼读';
+    isListening = false;
+    return;
+  }
+
+  btn.classList.add('listening');
+  btn.textContent = '🔴 正在听你拼读...';
+  resultDiv.innerHTML = '<span style="color:#f39c12;">👂 请读出单词然后逐个字母拼读（如: pressure, p-r-e-s-s-u-r-e）...</span>';
+  isListening = true;
+
+  recognition.onresult = (event) => {
+    const transcript = event.results[0][0].transcript.toLowerCase();
+    // Clean up: remove spaces, hyphens between single letters
+    const cleaned = transcript.replace(/\s+/g, '').replace(/-/g, '');
+    document.getElementById('spellInput' + idx).value = transcript;
+    userAnswers[idx] = cleaned;
+    answers[idx] = QUESTIONS[idx].word.toLowerCase();
+
+    const correct = QUESTIONS[idx].word.toLowerCase();
+    const isCorrect = cleaned === correct || transcript.toLowerCase().includes(correct);
+    resultDiv.innerHTML = isCorrect
+      ? '<span style="color:#27ae60;">✅ 识别结果: "' + transcript + '" — 正确！</span>'
+      : '<span style="color:#e74c3c;">❌ 识别结果: "' + transcript + '" — 应该是: ' + correct + '</span>';
+
+    btn.classList.remove('listening');
+    btn.textContent = '🎤 语音识别拼读';
+    isListening = false;
+
+    // Auto advance after 1.5s
+    setTimeout(() => { if (currentQ === idx) nextQuestion(); }, 1500);
+  };
+
+  recognition.onerror = (event) => {
+    resultDiv.innerHTML = '<span style="color:#f39c12;">⚠ 语音识别失败: ' + event.error + '，请手动输入或使用家长模式</span>';
+    document.getElementById('parentHint' + idx).style.display = 'block';
+    btn.classList.remove('listening');
+    btn.textContent = '🎤 语音识别拼读';
+    isListening = false;
+  };
+
+  recognition.onend = () => {
+    btn.classList.remove('listening');
+    btn.textContent = '🎤 语音识别拼读';
+    isListening = false;
+  };
+
+  recognition.start();
+}
+
+function checkSpelling(idx) {
+  // For spelling: compare user's typed word with correct word
+  const input = document.getElementById('spellInput' + idx);
+  if (!input) return;
+  const userWord = input.value.trim().toLowerCase();
+  const correctWord = QUESTIONS[idx].word.toLowerCase();
+  userAnswers[idx] = userWord;
+  answers[idx] = correctWord;
+
+  const fb = document.getElementById('fb' + idx);
+  if (userWord === correctWord) {
+    fb.className = 'feedback correct-fb show';
+    fb.innerHTML = '✅ 正确！拼写完全正确！';
+  } else if (userWord && correctWord.includes(userWord) && userWord.length >= correctWord.length * 0.6) {
+    fb.className = 'feedback wrong-fb show';
+    fb.innerHTML = '⚠ 接近正确！你拼的是 "' + userWord + '"，正确答案是 "' + correctWord + '"';
+  } else if (userWord) {
+    fb.className = 'feedback wrong-fb show';
+    fb.innerHTML = '❌ 不正确。你拼的是 "' + userWord + '"，正确答案是 "' + correctWord + '"';
+  }
+  document.getElementById('parentHint' + idx).style.display = 'none';
+}
+
+function nextQuestion() {
+  // Check spelling first if on a spelling question
+  const q = QUESTIONS[currentQ];
+  if (q.type === 'spelling') {
+    const input = document.getElementById('spellInput' + currentQ);
+    if (input && input.value.trim()) {
+      checkSpelling(currentQ);
+    }
+  }
+
+  if (currentQ < TOTAL - 1) {
+    currentQ++;
+    showQuestion(currentQ);
+  }
+}
+
+function prevQuestion() {
+  if (currentQ > 0) {
+    currentQ--;
+    showQuestion(currentQ);
+  }
+}
+
+function updateNav() {
+  document.getElementById('prevQBtn').disabled = currentQ === 0;
+  document.getElementById('nextQBtn').disabled = currentQ >= TOTAL - 1;
+  const progress = ((currentQ + 1) / TOTAL) * 100;
+  document.getElementById('progressFill').style.width = progress + '%';
+
+  // Count answered
+  let answered = 0;
+  userAnswers.forEach(a => { if (a !== null && a !== '') answered++; });
+  document.getElementById('liveScore').textContent = answered + '/' + TOTAL;
+}
+
+function submitQuiz() {
+  // Check all spelling questions
+  for (let i = S_SPELL.start; i < S_SPELL.end; i++) {
+    const input = document.getElementById('spellInput' + i);
+    if (input && input.value.trim()) {
+      checkSpelling(i);
+    }
+  }
+
+  // Count scores
+  let correct = 0;
+  let sectionCorrect = { S_SPELL: 0, S_CNEN: 0, S_ENCN: 0, S_DISC: 0 };
+  let sectionTotal = {
+    S_SPELL: S_SPELL.end - S_SPELL.start,
+    S_CNEN: S_CNEN.end - S_CNEN.start,
+    S_ENCN: S_ENCN.end - S_ENCN.start,
+    S_DISC: S_DISC.end - S_DISC.start
+  };
+  let wrongItems = [];
+
+  QUESTIONS.forEach((q, i) => {
+    const ans = (userAnswers[i] || '').toString().toLowerCase().trim();
+    const correctAns = (q.answer || q.word || '').toString().toLowerCase().trim();
+
+    let isCorrect = false;
+    if (q.type === 'spelling') {
+      isCorrect = ans === correctAns;
+    } else {
+      // For multiple choice, compare the selected option text
+      isCorrect = (userAnswers[i] || '') === q.answer;
+    }
+
+    if (isCorrect) {
+      correct++;
+      sectionCorrect[getSection(i)]++;
+    } else {
+      wrongItems.push({
+        num: i + 1,
+        type: q.type,
+        prompt: q.type === 'spelling' ? q.meaning :
+                q.type === 'cn_to_en' ? q.meaning :
+                q.type === 'en_to_cn' ? q.word : q.word,
+        userAnswer: userAnswers[i] || '(未作答)',
+        correctAnswer: q.type === 'spelling' ? q.word : q.answer,
+        section: getSectionLabel(i)
+      });
+    }
+  });
+
+  // Show summary
+  document.getElementById('questionsContainer').style.display = 'none';
+  document.getElementById('navBtns').style.display = 'none';
+  document.getElementById('sectionLabel').style.display = 'none';
+  document.getElementById('totalScore').textContent = correct + ' / ' + TOTAL;
+  document.getElementById('totalScore').style.color = correct >= TOTAL * 0.8 ? '#27ae60' : correct >= TOTAL * 0.6 ? '#f39c12' : '#e74c3c';
+
+  // Section scores
+  let secHTML = '';
+  const secNames = { S_SPELL: '🎤 语音拼读', S_CNEN: '🇨🇳→🇬🇧', S_ENCN: '🇬🇧→🇨🇳', S_DISC: '🔍 词义辨析' };
+  for (const [key, label] of Object.entries(secNames)) {
+    secHTML += '<div><b>' + sectionCorrect[key] + '/' + sectionTotal[key] + '</b><br>' + label + '</div>';
+  }
+  document.getElementById('sectionScores').innerHTML = secHTML;
+
+  // Wrong items
+  let wrongHTML = '<h3 style="margin-bottom:10px;">📋 错题汇总 (' + wrongItems.length + '题)</h3>';
+  if (wrongItems.length === 0) {
+    wrongHTML += '<p style="text-align:center;color:#27ae60;padding:20px;">🎉 全部正确！太棒了！</p>';
+  } else {
+    wrongItems.forEach(item => {
+      wrongHTML += '<div class="wrong-item"><b>#' + item.num + '</b> [' + item.section + '] ' + item.prompt + '<br>你的答案: <span style="color:#e74c3c;">' + item.userAnswer + '</span><br>正确答案: <span class="correct-answer">' + item.correctAnswer + '</span></div>';
+    });
+  }
+  document.getElementById('wrongList').innerHTML = wrongHTML;
+  document.getElementById('summaryPage').classList.add('show');
+
+  // Scroll to summary
+  document.getElementById('summaryPage').scrollIntoView({ behavior: 'smooth' });
+}
+
+// Keyboard shortcuts
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') nextQuestion();
+  if (e.key === 'ArrowLeft') prevQuestion();
+  if (e.key === 'Enter' && e.ctrlKey) submitQuiz();
+  // Number keys 1-4 for options
+  if (e.key >= '1' && e.key <= '4') {
+    const q = QUESTIONS[currentQ];
+    if (q.type !== 'spelling' && q.options) {
+      const oi = parseInt(e.key) - 1;
+      if (oi < q.options.length) selectOption(currentQ, oi, q.options[oi]);
+    }
+  }
+});
+
+renderAllQuestions();
+updateNav();
+showQuestion(0);
+</script>
+</body>
+</html>
