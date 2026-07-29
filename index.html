@@ -3,108 +3,75 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>外研版（2019）高中英语必修一 单词打卡</title>
+<title>外研版（2019）高中英语 单词打卡</title>
 <style>
-* { margin: 0; padding: 0; box-sizing: border-box; }
-body {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  min-height: 100vh; padding: 20px; color: white;
-}
-.container { max-width: 600px; margin: 0 auto; }
-h1 { text-align: center; font-size: 1.6em; margin-bottom: 8px; }
-.subtitle { text-align: center; opacity: 0.8; margin-bottom: 25px; font-size: 0.95em; }
-.card {
-  background: rgba(255,255,255,0.12); border-radius: 14px;
-  padding: 18px 20px; margin: 12px 0;
-  backdrop-filter: blur(10px);
-}
-.card h3 { font-size: 1.1em; margin-bottom: 6px; }
-.card p { font-size: 0.85em; opacity: 0.8; margin-bottom: 10px; }
-.card .links { display: flex; gap: 10px; flex-wrap: wrap; }
-.card a {
-  display: inline-block; padding: 8px 18px; border-radius: 8px;
-  background: white; color: #667eea; text-decoration: none;
-  font-weight: 600; font-size: 0.9em; transition: all 0.2s;
-}
-.card a:active { transform: scale(0.95); }
-.card a.quiz { background: #f39c12; color: white; }
-.footer { text-align: center; margin-top: 30px; opacity: 0.6; font-size: 0.8em; }
-.notice {
-  background: rgba(255,255,255,0.15); border-radius: 10px;
-  padding: 12px 15px; margin: 20px 0; text-align: center;
-  font-size: 0.9em;
-}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; background:linear-gradient(135deg,#1a1a2e,#16213e); min-height:100vh; padding:20px; color:white; }
+.container { max-width:650px; margin:0 auto; }
+h1 { text-align:center; font-size:1.6em; margin-bottom:4px; }
+.subtitle { text-align:center; opacity:0.7; margin-bottom:25px; font-size:0.9em; }
+.book-section { margin:20px 0; }
+.book-section h2 { font-size:1.2em; padding:12px 16px; background:rgba(255,255,255,0.08); border-radius:12px; margin-bottom:8px; display:flex; align-items:center; gap:8px; }
+.book-section h2 .badge { background:#e94560; color:white; font-size:0.7em; padding:3px 10px; border-radius:12px; }
+.unit-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); gap:8px; }
+.unit-card { background:rgba(255,255,255,0.06); border-radius:10px; padding:12px 14px; }
+.unit-card h4 { font-size:0.9em; margin-bottom:3px; }
+.unit-card p { font-size:0.75em; opacity:0.6; margin-bottom:8px; }
+.unit-card .links { display:flex; gap:6px; }
+.unit-card a { font-size:0.75em; padding:5px 12px; border-radius:6px; text-decoration:none; font-weight:600; }
+.unit-card a.words { background:#667eea; color:white; }
+.unit-card a.quiz { background:#f39c12; color:white; }
+.footer { text-align:center; margin-top:30px; opacity:0.4; font-size:0.75em; }
+.notice { background:rgba(233,69,96,0.15); border:1px solid rgba(233,69,96,0.3); border-radius:10px; padding:12px 16px; margin:15px 0; text-align:center; font-size:0.85em; }
 </style>
 </head>
 <body>
 <div class="container">
 <h1>📖 外研版（2019）高中英语</h1>
-<p class="subtitle">必修第一册 · 单词打卡</p>
+<p class="subtitle">单词打卡 · 早7:00单词卡 · 晚20:00大检查</p>
 
-<div class="notice">
-  ⏰ 每天早 7:00 早读推送 · 晚 20:00 大检查<br>
-  📱 适合手机微信打开使用
+<div class="notice">📱 手机微信打开可用 · 🔊 语音拼读需HTTPS授权 · 📋 自动判分错题汇总</div>
+
+<!-- Book 1 -->
+<div class="book-section">
+<h2>📘 必修第一册 <span class="badge">Book 1</span></h2>
+<div class="unit-grid">
+<div class="unit-card"><h4>Unit 1</h4><p>A New Start · 66词</p><div class="links"><a class="words" href="words_unit1.html">📚</a><a class="quiz" href="quiz_unit1.html">📝</a></div></div>
+<div class="unit-card"><h4>Unit 2</h4><p>Exploring English · 68词</p><div class="links"><a class="words" href="words_unit2.html">📚</a><a class="quiz" href="quiz_unit2.html">📝</a></div></div>
+<div class="unit-card"><h4>Unit 3</h4><p>Family Matters · 71词</p><div class="links"><a class="words" href="words_unit3.html">📚</a><a class="quiz" href="quiz_unit3.html">📝</a></div></div>
+<div class="unit-card"><h4>Unit 4</h4><p>Friends Forever · 73词</p><div class="links"><a class="words" href="words_unit4.html">📚</a><a class="quiz" href="quiz_unit4.html">📝</a></div></div>
+<div class="unit-card"><h4>Unit 5</h4><p>Into the Wild · 49词</p><div class="links"><a class="words" href="words_unit5.html">📚</a><a class="quiz" href="quiz_unit5.html">📝</a></div></div>
+<div class="unit-card"><h4>Unit 6</h4><p>At One with Nature · 40词</p><div class="links"><a class="words" href="words_unit6.html">📚</a><a class="quiz" href="quiz_unit6.html">📝</a></div></div>
+</div>
 </div>
 
-<div class="card">
-  <h3>Unit 1 — A New Start</h3>
-  <p>66 词 · 高中第一课</p>
-  <div class="links">
-    <a href="words_unit1.html">📚 早读单词卡</a>
-    <a href="quiz_unit1.html" class="quiz">📝 晚间大检查</a>
-  </div>
+<!-- Book 2 -->
+<div class="book-section">
+<h2>📙 必修第二册 <span class="badge">Book 2</span></h2>
+<div class="unit-grid">
+<div class="unit-card"><h4>Unit 1</h4><p>Food for Thought · 74词</p><div class="links"><a class="words" href="book2/words_unit1.html">📚</a><a class="quiz" href="book2/quiz_unit1.html">📝</a></div></div>
+<div class="unit-card"><h4>Unit 2</h4><p>Let's Celebrate · 57词</p><div class="links"><a class="words" href="book2/words_unit2.html">📚</a><a class="quiz" href="book2/quiz_unit2.html">📝</a></div></div>
+<div class="unit-card"><h4>Unit 3</h4><p>On the Move · 43词</p><div class="links"><a class="words" href="book2/words_unit3.html">📚</a><a class="quiz" href="book2/quiz_unit3.html">📝</a></div></div>
+<div class="unit-card"><h4>Unit 4</h4><p>Stage and Screen · 53词</p><div class="links"><a class="words" href="book2/words_unit4.html">📚</a><a class="quiz" href="book2/quiz_unit4.html">📝</a></div></div>
+<div class="unit-card"><h4>Unit 5</h4><p>On the Road · 26词</p><div class="links"><a class="words" href="book2/words_unit5.html">📚</a><a class="quiz" href="book2/quiz_unit5.html">📝</a></div></div>
+<div class="unit-card"><h4>Unit 6</h4><p>Earth First · 54词</p><div class="links"><a class="words" href="book2/words_unit6.html">📚</a><a class="quiz" href="book2/quiz_unit6.html">📝</a></div></div>
+</div>
 </div>
 
-<div class="card">
-  <h3>Unit 2 — Exploring English</h3>
-  <p>68 词 · 探索英语的奥秘</p>
-  <div class="links">
-    <a href="words_unit2.html">📚 早读单词卡</a>
-    <a href="quiz_unit2.html" class="quiz">📝 晚间大检查</a>
-  </div>
+<!-- Book 3 -->
+<div class="book-section">
+<h2>📗 必修第三册 <span class="badge">Book 3</span></h2>
+<div class="unit-grid">
+<div class="unit-card"><h4>Unit 1</h4><p>Knowing me, knowing you · 42词</p><div class="links"><a class="words" href="book3/words_unit1.html">📚</a><a class="quiz" href="book3/quiz_unit1.html">📝</a></div></div>
+<div class="unit-card"><h4>Unit 2</h4><p>Making a difference · 40词</p><div class="links"><a class="words" href="book3/words_unit2.html">📚</a><a class="quiz" href="book3/quiz_unit2.html">📝</a></div></div>
+<div class="unit-card"><h4>Unit 3</h4><p>The world of science · 50词</p><div class="links"><a class="words" href="book3/words_unit3.html">📚</a><a class="quiz" href="book3/quiz_unit3.html">📝</a></div></div>
+<div class="unit-card"><h4>Unit 4</h4><p>Amazing art · 40词</p><div class="links"><a class="words" href="book3/words_unit4.html">📚</a><a class="quiz" href="book3/quiz_unit4.html">📝</a></div></div>
+<div class="unit-card"><h4>Unit 5</h4><p>What an adventure! · 41词</p><div class="links"><a class="words" href="book3/words_unit5.html">📚</a><a class="quiz" href="book3/quiz_unit5.html">📝</a></div></div>
+<div class="unit-card"><h4>Unit 6</h4><p>Disaster and hope · 31词</p><div class="links"><a class="words" href="book3/words_unit6.html">📚</a><a class="quiz" href="book3/quiz_unit6.html">📝</a></div></div>
+</div>
 </div>
 
-<div class="card">
-  <h3>Unit 3 — Family Matters</h3>
-  <p>71 词 · 家庭那些事</p>
-  <div class="links">
-    <a href="words_unit3.html">📚 早读单词卡</a>
-    <a href="quiz_unit3.html" class="quiz">📝 晚间大检查</a>
-  </div>
-</div>
-
-<div class="card">
-  <h3>Unit 4 — Friends Forever</h3>
-  <p>73 词 · 友谊地久天长</p>
-  <div class="links">
-    <a href="words_unit4.html">📚 早读单词卡</a>
-    <a href="quiz_unit4.html" class="quiz">📝 晚间大检查</a>
-  </div>
-</div>
-
-<div class="card">
-  <h3>Unit 5 — Into the Wild</h3>
-  <p>49 词 · 走进大自然</p>
-  <div class="links">
-    <a href="words_unit5.html">📚 早读单词卡</a>
-    <a href="quiz_unit5.html" class="quiz">📝 晚间大检查</a>
-  </div>
-</div>
-
-<div class="card">
-  <h3>Unit 6 — At One with Nature</h3>
-  <p>40 词 · 与自然和谐共处</p>
-  <div class="links">
-    <a href="words_unit6.html">📚 早读单词卡</a>
-    <a href="quiz_unit6.html" class="quiz">📝 晚间大检查</a>
-  </div>
-</div>
-
-<p class="footer">
-  外研版（2019）高中英语必修第一册<br>
-  Powered by GitHub Pages
-</p>
+<p class="footer">外研版（2019）高中英语 · 必修全三册 · Powered by GitHub Pages</p>
 </div>
 </body>
 </html>

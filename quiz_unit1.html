@@ -196,7 +196,8 @@ let speechSupported = false;
 let recognition = null;
 let isListening = false;
 
-// Check speech support
+// Check speech support + microphone permission
+let micPermission = 'prompt'; // 'granted','denied','prompt'
 if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   recognition = new SR();
@@ -204,6 +205,13 @@ if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
   recognition.continuous = false;
   recognition.interimResults = false;
   speechSupported = true;
+}
+// Query microphone permission (HTTPS persists; file:// always prompts)
+if (navigator.permissions && navigator.permissions.query) {
+  navigator.permissions.query({name: 'microphone'}).then(p => {
+    micPermission = p.state;
+    p.onchange = () => { micPermission = p.state; };
+  }).catch(() => {});
 }
 
 function getSection(qIdx) {
@@ -336,8 +344,11 @@ function startVoice(idx) {
 
   btn.classList.add('listening');
   btn.textContent = '🔴 正在听你拼读...';
-  resultDiv.innerHTML = '<span style="color:#f39c12;">👂 请读出单词然后逐个字母拼读（如: pressure, p-r-e-s-s-u-r-e）...</span>';
+  resultDiv.innerHTML = '<span style="color:#f39c12;">👂 请读出单词然后逐个字母拼读...</span>';
   isListening = true;
+
+  // If mic already granted (HTTPS), recognition starts immediately without prompt
+  // If file:// or first time, browser shows one-time allow prompt
 
   recognition.onresult = (event) => {
     const transcript = event.results[0][0].transcript.toLowerCase();
