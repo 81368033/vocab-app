@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Day4 晚间大检查 — Friends Forever</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: #1a1a2e; color: #eee; min-height: 100vh;
+  padding: 10px; display: flex; flex-direction: column; align-items: center;
+}
+.top-bar {
+  width: 100%; max-width: 600px; display: flex; gap: 8px; padding: 5px 0;
+}
+.top-bar a {
+  color: #ddd; text-decoration: none; font-size: 0.9em; padding: 6px 14px;
+  border-radius: 8px; background: rgba(255,255,255,0.08);
+}
+.header {
+  text-align: center; padding: 15px 10px; width: 100%; max-width: 600px;
+}
+.header h1 { font-size: 1.5em; color: #e94560; margin-bottom: 4px; }
+.header p { font-size: 0.9em; color: #aaa; }
+.score-bar {
+  width: 100%; max-width: 600px; background: rgba(255,255,255,0.05);
+  border-radius: 12px; padding: 12px 15px; margin: 8px 0;
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 0.95em;
+}
+.score-bar .score { color: #0f3460; background: #e94560; padding: 4px 14px; border-radius: 20px; font-weight: 700; }
+.section-label {
+  width: 100%; max-width: 600px; padding: 15px 0 5px 0; text-align: center;
+  font-size: 0.85em; color: #888; letter-spacing: 2px;
+}
+.section-label.active { color: #e94560; }
+/* Progress bar */
+.progress-wrap {
+  width: 100%; max-width: 600px; height: 4px; background: rgba(255,255,255,0.1);
+  border-radius: 2px; margin: 5px 0; overflow: hidden;
+}
+.progress-fill {
+  height: 100%; background: linear-gradient(90deg, #e94560, #f39c12);
+  border-radius: 2px; transition: width 0.3s;
+}
+/* Question Card */
+.q-card {
+  width: 100%; max-width: 600px; background: #16213e; border-radius: 16px;
+  padding: 25px 20px; margin: 8px 0; box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+  display: none;
+}
+.q-card.current { display: block; }
+.q-card.done { display: none; }
+.q-num { font-size: 0.8em; color: #888; margin-bottom: 8px; }
+.q-prompt { font-size: 1.3em; font-weight: 600; margin-bottom: 15px; color: #fff; }
+.q-word { font-size: 2em; font-weight: 700; color: #e94560; margin-bottom: 12px; }
+.q-phonetic { font-size: 1em; color: #888; margin-bottom: 10px; }
+.q-meaning { font-size: 1.2em; color: #f39c12; margin-bottom: 12px; }
+/* Spelling section */
+.spell-display {
+  font-size: 1.6em; font-weight: 700; color: #0f3460; background: #f39c12;
+  padding: 12px 20px; border-radius: 10px; letter-spacing: 4px;
+  text-align: center; margin: 10px 0;
+}
+.spell-input-area {
+  display: flex; flex-direction: column; gap: 10px; margin-top: 10px;
+}
+.spell-input-area input {
+  width: 100%; padding: 14px; border-radius: 10px; border: 2px solid #333;
+  background: #1a1a2e; color: white; font-size: 1.1em; text-align: center;
+  outline: none; transition: border-color 0.2s;
+}
+.spell-input-area input:focus { border-color: #e94560; }
+.voice-btn {
+  width: 100%; padding: 12px; border-radius: 10px; border: none;
+  background: #e94560; color: white; font-size: 1em; font-weight: 600;
+  cursor: pointer; margin-top: 5px; transition: all 0.2s;
+}
+.voice-btn:active { background: #c0392b; }
+.voice-btn.listening { background: #27ae60; animation: pulse2 1s infinite; }
+@keyframes pulse2 { 0%,100% { box-shadow: 0 0 0 0 rgba(39,174,96,0.4); } 50% { box-shadow: 0 0 0 15px rgba(39,174,96,0); } }
+.voice-result {
+  text-align: center; padding: 8px; margin-top: 5px; border-radius: 8px;
+  font-size: 0.9em;
+}
+/* Multiple choice */
+.options { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.option-btn {
+  padding: 14px 16px; border-radius: 10px; border: 2px solid #333;
+  background: #1a1a2e; color: #ddd; font-size: 1em; text-align: left;
+  cursor: pointer; transition: all 0.2s;
+}
+.option-btn:hover, .option-btn:active { border-color: #e94560; background: #16213e; }
+.option-btn.selected { border-color: #e94560; background: rgba(233,69,96,0.15); }
+.option-btn.correct { border-color: #27ae60; background: rgba(39,174,96,0.2); color: #27ae60; }
+.option-btn.wrong { border-color: #e74c3c; background: rgba(231,76,60,0.2); color: #e74c3c; }
+/* Feedback */
+.feedback {
+  text-align: center; padding: 10px; margin-top: 8px; border-radius: 8px;
+  font-weight: 600; display: none;
+}
+.feedback.show { display: block; }
+.feedback.correct-fb { background: rgba(39,174,96,0.15); color: #27ae60; }
+.feedback.wrong-fb { background: rgba(231,76,60,0.15); color: #e74c3c; }
+/* Navigation */
+.nav-btns {
+  width: 100%; max-width: 600px; display: flex; gap: 10px; margin: 10px 0;
+}
+.nav-btn {
+  flex: 1; padding: 12px; border-radius: 10px; border: 1px solid #333;
+  background: #16213e; color: #ddd; font-size: 0.95em; cursor: pointer;
+  transition: all 0.2s;
+}
+.nav-btn:active { background: #0f3460; }
+.nav-btn:disabled { opacity: 0.3; cursor: default; }
+.nav-btn.submit { background: #e94560; border-color: #e94560; color: white; font-weight: 700; }
+/* Summary Page */
+.summary {
+  width: 100%; max-width: 600px; background: #16213e; border-radius: 16px;
+  padding: 25px 20px; margin: 10px 0; display: none;
+}
+.summary.show { display: block; }
+.summary h2 { color: #e94560; text-align: center; margin-bottom: 15px; }
+.summary .total-score {
+  text-align: center; font-size: 3em; font-weight: 900; color: #f39c12;
+  margin: 10px 0;
+}
+.summary .section-score {
+  display: flex; flex-wrap: wrap; gap: 10px; justify-content: center;
+  margin: 15px 0;
+}
+.summary .section-score div {
+  background: rgba(255,255,255,0.05); padding: 10px 16px; border-radius: 10px;
+  text-align: center; font-size: 0.85em;
+}
+.summary .section-score div b { color: #e94560; font-size: 1.2em; }
+.wrong-list {
+  margin-top: 15px; max-height: 400px; overflow-y: auto;
+}
+.wrong-item {
+  background: rgba(231,76,60,0.1); border-left: 3px solid #e74c3c;
+  padding: 10px 12px; margin: 8px 0; border-radius: 0 8px 8px 0;
+  font-size: 0.9em; line-height: 1.6;
+}
+.wrong-item .correct-answer { color: #27ae60; font-weight: 600; }
+/* Retry */
+.retry-btn {
+  width: 100%; padding: 14px; border-radius: 10px; border: none;
+  background: #e94560; color: white; font-size: 1.1em; font-weight: 700;
+  cursor: pointer; margin-top: 15px;
+}
+.parent-mode-hint {
+  background: rgba(243,156,18,0.1); border: 1px solid rgba(243,156,18,0.3);
+  border-radius: 10px; padding: 10px; margin: 8px 0; font-size: 0.85em;
+  color: #f39c12; text-align: center; display: none;
+}
+</style>
+</head>
+<body>
+<div class="top-bar">
+  <a href="index.html">🏠 首页</a>
+  <a href="javascript:history.back()">⬅ 返回</a>
+</div>
+<div class="header">
+  <h1>🌙 Day 4 晚间大检查</h1>
+  <p>Friends Forever — 60 题 | 语音拼读+中英互译+词义辨析</p>
+</div>
+
+<div class="score-bar">
+  <span>📝 答题进度</span>
+  <span class="score" id="liveScore">0/60</span>
+</div>
+<div class="progress-wrap"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+
+<div id="sectionLabel" class="section-label active">🎤 语音拼读 (10题)</div>
+
+<div id="questionsContainer"></div>
+
+<div id="summaryPage" class="summary">
+  <h2>📊 测验报告</h2>
+  <div class="total-score" id="totalScore">0</div>
+  <div style="text-align:center;color:#aaa;">总分 / 60</div>
+  <div class="section-score" id="sectionScores"></div>
+  <div class="wrong-list" id="wrongList"></div>
+  <button class="retry-btn" onclick="location.reload()">🔄 重新测验</button>
+</div>
+
+<div class="nav-btns" id="navBtns">
+  <button class="nav-btn" id="prevQBtn" onclick="prevQuestion()" disabled>⬅ 上一题</button>
+  <button class="nav-btn submit" id="submitBtn" onclick="submitQuiz()">📋 提交全部</button>
+  <button class="nav-btn" id="nextQBtn" onclick="nextQuestion()">下一题 ➡</button>
+</div>
+
+<script>
+const QUESTIONS = [{"type": "spelling", "word": "chum", "meaning": "n.好朋友", "phonetic": "/tʃʌm/", "spelling": "c-h-u-m"}, {"type": "spelling", "word": "atmosphere", "meaning": "n.气氛，氛围，环境", "phonetic": "/ˈætməsfɪə(r)/", "spelling": "a-t-m-o-s-p-h-e-r-e"}, {"type": "spelling", "word": "significantly", "meaning": "adv.重大地，显著地", "phonetic": "/sɪɡˈnɪfɪkəntli/", "spelling": "s-i-g-n-i-f-i-c-a-n-t-l-y"}, {"type": "spelling", "word": "forever", "meaning": "adv.永远", "phonetic": "/fərˈevə(r)/", "spelling": "f-o-r-e-v-e-r"}, {"type": "spelling", "word": "diagram", "meaning": "n.图解，示意图", "phonetic": "/ˈdaɪəɡræm/", "spelling": "d-i-a-g-r-a-m"}, {"type": "spelling", "word": "fortune", "meaning": "n.大笔的钱，巨款", "phonetic": "/ˈfɔːtʃuːn/", "spelling": "f-o-r-t-u-n-e"}, {"type": "spelling", "word": "maintain", "meaning": "v.保持，维持", "phonetic": "/meɪnˈteɪn/", "spelling": "m-a-i-n-t-a-i-n"}, {"type": "spelling", "word": "drag", "meaning": "v.拖，拉", "phonetic": "/dræɡ/", "spelling": "d-r-a-g"}, {"type": "spelling", "word": "partner", "meaning": "n.伙伴，搭档", "phonetic": "/ˈpɑːtnə(r)/", "spelling": "p-a-r-t-n-e-r"}, {"type": "spelling", "word": "acquire", "meaning": "v.获得，得到", "phonetic": "/əˈkwaɪə(r)/", "spelling": "a-c-q-u-i-r-e"}, {"type": "cn_to_en", "word": "quality", "meaning": "n.素质，品德", "options": ["criminal", "quality", "anxious", "atmosphere"], "answer": "quality"}, {"type": "cn_to_en", "word": "acquire", "meaning": "v.获得，得到", "options": ["acquire", "passion", "patience", "distance"], "answer": "acquire"}, {"type": "cn_to_en", "word": "plain", "meaning": "adj.简单的，朴素", "options": ["staunch", "comfort", "plain", "passion"], "answer": "plain"}, {"type": "cn_to_en", "word": "forever", "meaning": "adv.永远", "options": ["ought to", "forever", "teen", "site"], "answer": "forever"}, {"type": "cn_to_en", "word": "surroundings", "meaning": "n.周围的事物，环境", "options": ["bitterly", "gram", "plain", "surroundings"], "answer": "surroundings"}, {"type": "cn_to_en", "word": "enable", "meaning": "v.使可能，使发生", "options": ["wi-fi", "enable", "hustle", "adventure"], "answer": "enable"}, {"type": "cn_to_en", "word": "goods", "meaning": "n.商品", "options": ["goods", "bathwater", "atmosphere", "enable"], "answer": "goods"}, {"type": "cn_to_en", "word": "patience", "meaning": "n.耐心", "options": ["ordinary", "familiar", "progress", "patience"], "answer": "patience"}, {"type": "cn_to_en", "word": "pack", "meaning": "n.小盒，小包", "options": ["pack", "inspiring", "plain", "staunch"], "answer": "pack"}, {"type": "cn_to_en", "word": "criminal", "meaning": "n.罪犯", "options": ["correspond", "criminal", "bathwater", "acquire"], "answer": "criminal"}, {"type": "cn_to_en", "word": "comfort", "meaning": "n.安慰，慰藉", "options": ["comfort", "acquire", "pot", "quality"], "answer": "comfort"}, {"type": "cn_to_en", "word": "atmosphere", "meaning": "n.气氛，氛围，环境", "options": ["surroundings", "tend", "appointed", "atmosphere"], "answer": "atmosphere"}, {"type": "cn_to_en", "word": "scene", "meaning": "n.场景", "options": ["scene", "atmosphere", "update", "proposition"], "answer": "scene"}, {"type": "cn_to_en", "word": "fortune", "meaning": "n.大笔的钱，巨款", "options": ["surroundings", "pot", "fortune", "illustrate"], "answer": "fortune"}, {"type": "cn_to_en", "word": "dine", "meaning": "v.进餐", "options": ["destiny", "wi-fi", "maintain", "dine"], "answer": "dine"}, {"type": "cn_to_en", "word": "diagram", "meaning": "n.图解，示意图", "options": ["inspiring", "diagram", "enable", "excerpt"], "answer": "diagram"}, {"type": "cn_to_en", "word": "bathwater", "meaning": "n.浴水，洗澡水", "options": ["atmosphere", "prove", "bathwater", "saying"], "answer": "bathwater"}, {"type": "cn_to_en", "word": "click", "meaning": "v.点击（鼠标）", "options": ["deliver", "criminal", "click", "update"], "answer": "click"}, {"type": "cn_to_en", "word": "maintain", "meaning": "v.保持，维持", "options": ["passion", "maintain", "adventure", "fortune"], "answer": "maintain"}, {"type": "cn_to_en", "word": "deliver", "meaning": "v.递送，传送", "options": ["prefer", "chum", "deliver", "chap"], "answer": "deliver"}, {"type": "en_to_cn", "word": "gram", "meaning": "n.克", "options": ["v.递送，传送", "n.浴水，洗澡水", "adj.熟悉的", "n.克"], "answer": "n.克"}, {"type": "en_to_cn", "word": "wi-fi", "meaning": "n.无线网络，无线上网", "options": ["n.慷慨，大方", "v.更喜欢", "n.无线网络，无线上网", "n.小伙子，家伙"], "answer": "n.无线网络，无线上网"}, {"type": "en_to_cn", "word": "diagram", "meaning": "n.图解，示意图", "options": ["v.获得，得到", "n.伙伴，搭档", "v.更喜欢", "n.图解，示意图"], "answer": "n.图解，示意图"}, {"type": "en_to_cn", "word": "generosity", "meaning": "n.慷慨，大方", "options": ["n.慷慨，大方", "adj.鼓舞人心的，启发灵感的", "n.个性，性格", "n.雪茄烟"], "answer": "n.慷慨，大方"}, {"type": "en_to_cn", "word": "update", "meaning": "n.最新消息", "options": ["n.克", "n.商品", "v.保持，维持", "n.最新消息"], "answer": "n.最新消息"}, {"type": "en_to_cn", "word": "appointed", "meaning": "adj.约定的，指定的", "options": ["n.强烈的情感，激情", "adj.数字的，数码的", "adj.约定的，指定的", "n.青少年（13-19岁）"], "answer": "adj.约定的，指定的"}, {"type": "en_to_cn", "word": "drag", "meaning": "v.拖，拉", "options": ["v.拖，拉", "v.使延期，推迟", "adv.痛苦地，愤恨地", "v.进餐"], "answer": "v.拖，拉"}, {"type": "en_to_cn", "word": "prefer", "meaning": "v.更喜欢", "options": ["v.保持，维持", "v.（举例）说明，阐明", "v.更喜欢", "n.个性，性格"], "answer": "v.更喜欢"}, {"type": "en_to_cn", "word": "strike", "meaning": "v.划（火柴）", "options": ["n.商品", "n.慷慨，大方", "v.划（火柴）", "n.素质，品德"], "answer": "v.划（火柴）"}, {"type": "en_to_cn", "word": "surroundings", "meaning": "n.周围的事物，环境", "options": ["v.通信", "v.拖，拉", "n.周围的事物，环境", "n.事业，生意"], "answer": "n.周围的事物，环境"}, {"type": "en_to_cn", "word": "scar", "meaning": "n.伤疤", "options": ["n.伤疤", "n.个性，性格", "adj.鼓舞人心的，启发灵感的", "v.划（火柴）"], "answer": "n.伤疤"}, {"type": "en_to_cn", "word": "bitterly", "meaning": "adv.痛苦地，愤恨地", "options": ["n.伤疤", "n.网站", "n.慷慨，大方", "adv.痛苦地，愤恨地"], "answer": "adv.痛苦地，愤恨地"}, {"type": "en_to_cn", "word": "acquire", "meaning": "v.获得，得到", "options": ["v.（卷着的东西）展开，打开", "n.进步，进展", "v.获得，得到", "n.小伙子，家伙"], "answer": "v.获得，得到"}, {"type": "en_to_cn", "word": "proposition", "meaning": "n.事业，生意", "options": ["v.递送，传送", "n.事业，生意", "v.（卷着的东西）展开，打开", "adj.异常的，不平常的"], "answer": "n.事业，生意"}, {"type": "en_to_cn", "word": "dine", "meaning": "v.进餐", "options": ["n.无线网络，无线上网", "n.强烈的情感，激情", "v.递送，传送", "v.进餐"], "answer": "v.进餐"}, {"type": "en_to_cn", "word": "goods", "meaning": "n.商品", "options": ["v.灌，注，倒", "n.锅", "n.商品", "n.罪犯"], "answer": "n.商品"}, {"type": "en_to_cn", "word": "slice", "meaning": "n.片，薄片", "options": ["n.片，薄片", "v.使可能，使发生", "v.获得，得到", "n.小伙子，家伙"], "answer": "n.片，薄片"}, {"type": "en_to_cn", "word": "location", "meaning": "n.地点，位置", "options": ["n.商品", "n.地点，位置", "n.伙伴，搭档", "v.使与…保持距离"], "answer": "n.地点，位置"}, {"type": "en_to_cn", "word": "plain", "meaning": "adj.简单的，朴素", "options": ["v.易于做某事", "n.好朋友", "adj.数字的，数码的", "adj.简单的，朴素"], "answer": "adj.简单的，朴素"}, {"type": "en_to_cn", "word": "quality", "meaning": "n.素质，品德", "options": ["v.保持，维持", "n.素质，品德", "n.幽默感", "n.个性，性格"], "answer": "n.素质，品德"}, {"type": "discrimination", "word": "distance", "meaning": "v.使与…保持距离", "options": ["v.使与…保持距离", "v.拖，拉", "v.通信", "n.网站"], "answer": "v.使与…保持距离"}, {"type": "discrimination", "word": "deliver", "meaning": "v.递送，传送", "options": ["v.使可能，使发生", "v.获得，得到", "adj.约定的，指定的", "v.递送，传送"], "answer": "v.递送，传送"}, {"type": "discrimination", "word": "update", "meaning": "n.最新消息", "options": ["v.（卷着的东西）展开，打开", "v.灌，注，倒", "n.最新消息", "adj.鼓舞人心的，启发灵感的"], "answer": "n.最新消息"}, {"type": "discrimination", "word": "personality", "meaning": "n.个性，性格", "options": ["n.青少年（13-19岁）", "v.拼命干，努力干", "n.个性，性格", "adj.鼓舞人心的，启发灵感的"], "answer": "n.个性，性格"}, {"type": "discrimination", "word": "anxious", "meaning": "adj.焦虑的，不安的", "options": ["n.小盒，小包", "n.格言，谚语，警句", "n.安慰，慰藉", "adj.焦虑的，不安的"], "answer": "adj.焦虑的，不安的"}, {"type": "discrimination", "word": "illustrate", "meaning": "v.（举例）说明，阐明", "options": ["n.地点，位置", "adj.普通的，平常的", "v.使延期，推迟", "v.（举例）说明，阐明"], "answer": "v.（举例）说明，阐明"}, {"type": "discrimination", "word": "acquire", "meaning": "v.获得，得到", "options": ["v.划（火柴）", "n.浴水，洗澡水", "v.获得，得到", "n.伤疤"], "answer": "v.获得，得到"}, {"type": "discrimination", "word": "comfort", "meaning": "n.安慰，慰藉", "options": ["adj.熟悉的", "n.安慰，慰藉", "n.图解，示意图", "n.浴水，洗澡水"], "answer": "n.安慰，慰藉"}, {"type": "discrimination", "word": "adventure", "meaning": "n.历险（经历），奇遇", "options": ["adj.鼓舞人心的，启发灵感的", "n.商品", "adj.异常的，不平常的", "n.历险（经历），奇遇"], "answer": "n.历险（经历），奇遇"}, {"type": "discrimination", "word": "staunch", "meaning": "adj.坚定的，忠实可靠的", "options": ["adj.坚定的，忠实可靠的", "adj.熟悉的", "n.安慰，慰藉", "n.雪茄烟"], "answer": "adj.坚定的，忠实可靠的"}];
+const TOTAL = QUESTIONS.length;
+const S_SPELL = {start: 0, end: 10};
+const S_CNEN = {start: 10, end: 30};
+const S_ENCN = {start: 30, end: 50};
+const S_DISC = {start: 50, end: 60};
+
+let currentQ = 0;
+let answers = new Array(TOTAL).fill(null);
+let userAnswers = new Array(TOTAL).fill(null);
+let speechSupported = false;
+let recognition = null;
+let isListening = false;
+
+// Check speech support + microphone permission
+let micPermission = 'prompt'; // 'granted','denied','prompt'
+if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  recognition = new SR();
+  recognition.lang = 'en-US';
+  recognition.continuous = false;
+  recognition.interimResults = false;
+  speechSupported = true;
+}
+// Query microphone permission (HTTPS persists; file:// always prompts)
+if (navigator.permissions && navigator.permissions.query) {
+  navigator.permissions.query({name: 'microphone'}).then(p => {
+    micPermission = p.state;
+    p.onchange = () => { micPermission = p.state; };
+  }).catch(() => {});
+}
+
+function getSection(qIdx) {
+  if (qIdx < S_SPELL.end) return 'S_SPELL';
+  if (qIdx < S_CNEN.end) return 'S_CNEN';
+  if (qIdx < S_ENCN.end) return 'S_ENCN';
+  return 'S_DISC';
+}
+
+function getSectionLabel(qIdx) {
+  const s = getSection(qIdx);
+  if (s === 'S_SPELL') return '🎤 语音拼读';
+  if (s === 'S_CNEN') return '🇨🇳→🇬🇧 中译英';
+  if (s === 'S_ENCN') return '🇬🇧→🇨🇳 英译中';
+  return '🔍 词义辨析';
+}
+
+function renderAllQuestions() {
+  const container = document.getElementById('questionsContainer');
+  container.innerHTML = '';
+
+  QUESTIONS.forEach((q, i) => {
+    const div = document.createElement('div');
+    div.className = 'q-card' + (i === 0 ? ' current' : '');
+    div.id = 'qCard' + i;
+
+    let inner = '<div class="q-num">第 ' + (i+1) + ' 题 / ' + TOTAL + ' — ' + getSectionLabel(i) + '</div>';
+
+    if (q.type === 'spelling') {
+      inner += '<div class="q-prompt">📢 看中文，先读出单词，再逐个字母拼读：</div>';
+      inner += '<div class="q-meaning">🇨🇳 ' + q.meaning + '</div>';
+      inner += '<div class="spell-input-area">';
+      inner += '<input type="text" id="spellInput' + i + '" placeholder="手动输入拼读的单词...">';
+      inner += '<button class="voice-btn" id="voiceBtn' + i + '" onclick="startVoice(' + i + ')">🎤 语音识别拼读</button>';
+      inner += '<div class="voice-result" id="voiceResult' + i + '"></div>';
+      inner += '</div>';
+      inner += '<div class="parent-mode-hint" id="parentHint' + i + '">👨‍👩‍👧 家长模式：请家长听孩子拼读后，手动输入单词并自评</div>';
+    } else {
+      // Multiple choice types
+      inner += '<div class="q-prompt">' + (q.type === 'cn_to_en' ? '🇨🇳→🇬🇧 请选择对应的英文：' : q.type === 'en_to_cn' ? '🇬🇧→🇨🇳 请选择对应的中文：' : '🔍 请选择「' + q.word + '」的正确释义：') + '</div>';
+      if (q.type === 'cn_to_en') {
+        inner += '<div class="q-meaning">' + q.meaning + '</div>';
+      } else {
+        inner += '<div class="q-word">' + q.word + '</div>';
+      }
+      inner += '<div class="options">';
+      q.options.forEach((opt, oi) => {
+        inner += '<button class="option-btn" data-q="' + i + '" data-oi="' + oi + '">' + String.fromCharCode(65+oi) + '. ' + opt + '</button>';
+      });
+      inner += '</div>';
+    }
+
+    inner += '<div class="feedback" id="fb' + i + '"></div>';
+    div.innerHTML = inner;
+    container.appendChild(div);
+  });
+
+  updateSectionLabel();
+}
+
+function showQuestion(idx) {
+  document.querySelectorAll('.q-card').forEach(c => c.classList.remove('current'));
+  const card = document.getElementById('qCard' + idx);
+  if (card) card.classList.add('current');
+  updateSectionLabel();
+  updateNav();
+}
+
+function updateSectionLabel() {
+  document.getElementById('sectionLabel').textContent = getSectionLabel(currentQ) +
+    ' (' + (getSectionEnd(currentQ) - getSectionStart(currentQ)) + '题)';
+}
+
+function getSectionStart(idx) {
+  const s = getSection(idx);
+  if (s === 'S_SPELL') return S_SPELL.start;
+  if (s === 'S_CNEN') return S_CNEN.start;
+  if (s === 'S_ENCN') return S_ENCN.start;
+  return S_DISC.start;
+}
+
+function getSectionEnd(idx) {
+  const s = getSection(idx);
+  if (s === 'S_SPELL') return S_SPELL.end;
+  if (s === 'S_CNEN') return S_CNEN.end;
+  if (s === 'S_ENCN') return S_ENCN.end;
+  return S_DISC.end;
+}
+
+function saveSpellAnswer(idx) {
+  const input = document.getElementById('spellInput' + idx);
+  if (input) {
+    userAnswers[idx] = input.value.trim().toLowerCase();
+    answers[idx] = QUESTIONS[idx].word.toLowerCase();
+  }
+}
+
+// Event delegation for option buttons
+document.addEventListener('click', function(e) {
+  const btn = e.target.closest('.option-btn');
+  if (!btn) return;
+  const qIdx = parseInt(btn.dataset.q);
+  const optIdx = parseInt(btn.dataset.oi);
+  const value = QUESTIONS[qIdx].options[optIdx];
+  // Deselect all options for this question
+  document.querySelectorAll('#qCard' + qIdx + ' .option-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  userAnswers[qIdx] = value;
+  answers[qIdx] = QUESTIONS[qIdx].answer;
+});
+
+function startVoice(idx) {
+  if (!speechSupported || !recognition) {
+    document.getElementById('voiceResult' + idx).innerHTML =
+      '<span style="color:#f39c12;">⚠ 浏览器不支持语音识别，请使用家长模式手动输入</span>';
+    document.getElementById('parentHint' + idx).style.display = 'block';
+    return;
+  }
+
+  const btn = document.getElementById('voiceBtn' + idx);
+  const resultDiv = document.getElementById('voiceResult' + idx);
+
+  if (isListening) {
+    recognition.stop();
+    btn.classList.remove('listening');
+    btn.textContent = '🎤 语音识别拼读';
+    isListening = false;
+    return;
+  }
+
+  btn.classList.add('listening');
+  btn.textContent = '🔴 正在听你拼读...';
+  resultDiv.innerHTML = '<span style="color:#f39c12;">👂 请读出单词然后逐个字母拼读...</span>';
+  isListening = true;
+
+  // If mic already granted (HTTPS), recognition starts immediately without prompt
+  // If file:// or first time, browser shows one-time allow prompt
+
+  recognition.onresult = (event) => {
+    const transcript = event.results[0][0].transcript.toLowerCase();
+    // Clean up: remove spaces, hyphens between single letters
+    const cleaned = transcript.replace(/\s+/g, '').replace(/-/g, '');
+    document.getElementById('spellInput' + idx).value = transcript;
+    userAnswers[idx] = cleaned;
+    answers[idx] = QUESTIONS[idx].word.toLowerCase();
+
+    // Show only the recognized word — do NOT reveal correct/incorrect
+    resultDiv.innerHTML = '<span style="color:#f39c12;">🎙 识别结果: <b>' + transcript + '</b></span>';
+
+    btn.classList.remove('listening');
+    btn.textContent = '🎤 语音识别拼读';
+    isListening = false;
+
+    // Auto advance after 1.5s
+    setTimeout(() => { if (currentQ === idx) nextQuestion(); }, 1500);
+  };
+
+  recognition.onerror = (event) => {
+    resultDiv.innerHTML = '<span style="color:#f39c12;">⚠ 语音识别失败: ' + event.error + '，请手动输入或使用家长模式</span>';
+    document.getElementById('parentHint' + idx).style.display = 'block';
+    btn.classList.remove('listening');
+    btn.textContent = '🎤 语音识别拼读';
+    isListening = false;
+  };
+
+  recognition.onend = () => {
+    btn.classList.remove('listening');
+    btn.textContent = '🎤 语音识别拼读';
+    isListening = false;
+  };
+
+  recognition.start();
+}
+
+function checkSpelling(idx) {
+  // Just save the answer — no hint/reveal during quiz
+  const input = document.getElementById('spellInput' + idx);
+  if (!input || !input.value.trim()) return;
+  const userWord = input.value.trim().toLowerCase();
+  const correctWord = QUESTIONS[idx].word.toLowerCase();
+  userAnswers[idx] = userWord;
+  answers[idx] = correctWord;
+  document.getElementById('parentHint' + idx).style.display = 'none';
+}
+
+function nextQuestion() {
+  // Check spelling first if on a spelling question
+  const q = QUESTIONS[currentQ];
+  if (q.type === 'spelling') {
+    const input = document.getElementById('spellInput' + currentQ);
+    if (input && input.value.trim()) {
+      checkSpelling(currentQ);
+    }
+  }
+
+  if (currentQ < TOTAL - 1) {
+    currentQ++;
+    showQuestion(currentQ);
+  }
+}
+
+function prevQuestion() {
+  if (currentQ > 0) {
+    currentQ--;
+    showQuestion(currentQ);
+  }
+}
+
+function updateNav() {
+  document.getElementById('prevQBtn').disabled = currentQ === 0;
+  document.getElementById('nextQBtn').disabled = currentQ >= TOTAL - 1;
+  const progress = ((currentQ + 1) / TOTAL) * 100;
+  document.getElementById('progressFill').style.width = progress + '%';
+
+  // Count answered
+  let answered = 0;
+  userAnswers.forEach(a => { if (a !== null && a !== '') answered++; });
+  document.getElementById('liveScore').textContent = answered + '/' + TOTAL;
+}
+
+function submitQuiz() {
+  // Check all spelling questions
+  for (let i = S_SPELL.start; i < S_SPELL.end; i++) {
+    const input = document.getElementById('spellInput' + i);
+    if (input && input.value.trim()) {
+      checkSpelling(i);
+    }
+  }
+
+  // Count scores
+  let correct = 0;
+  let sectionCorrect = { S_SPELL: 0, S_CNEN: 0, S_ENCN: 0, S_DISC: 0 };
+  let sectionTotal = {
+    S_SPELL: S_SPELL.end - S_SPELL.start,
+    S_CNEN: S_CNEN.end - S_CNEN.start,
+    S_ENCN: S_ENCN.end - S_ENCN.start,
+    S_DISC: S_DISC.end - S_DISC.start
+  };
+  let wrongItems = [];
+
+  QUESTIONS.forEach((q, i) => {
+    const ans = (userAnswers[i] || '').toString().toLowerCase().trim();
+    const correctAns = (q.answer || q.word || '').toString().toLowerCase().trim();
+
+    let isCorrect = false;
+    if (q.type === 'spelling') {
+      isCorrect = ans === correctAns;
+    } else {
+      // For multiple choice, compare the selected option text
+      isCorrect = (userAnswers[i] || '') === q.answer;
+    }
+
+    if (isCorrect) {
+      correct++;
+      sectionCorrect[getSection(i)]++;
+    } else {
+      wrongItems.push({
+        num: i + 1,
+        type: q.type,
+        prompt: q.type === 'spelling' ? q.meaning :
+                q.type === 'cn_to_en' ? q.meaning :
+                q.type === 'en_to_cn' ? q.word : q.word,
+        userAnswer: userAnswers[i] || '(未作答)',
+        correctAnswer: q.type === 'spelling' ? q.word : q.answer,
+        section: getSectionLabel(i)
+      });
+    }
+  });
+
+  // Show summary
+  document.getElementById('questionsContainer').style.display = 'none';
+  document.getElementById('navBtns').style.display = 'none';
+  document.getElementById('sectionLabel').style.display = 'none';
+  document.getElementById('totalScore').textContent = correct + ' / ' + TOTAL;
+  document.getElementById('totalScore').style.color = correct >= TOTAL * 0.8 ? '#27ae60' : correct >= TOTAL * 0.6 ? '#f39c12' : '#e74c3c';
+
+  // Section scores
+  let secHTML = '';
+  const secNames = { S_SPELL: '🎤 语音拼读', S_CNEN: '🇨🇳→🇬🇧', S_ENCN: '🇬🇧→🇨🇳', S_DISC: '🔍 词义辨析' };
+  for (const [key, label] of Object.entries(secNames)) {
+    secHTML += '<div><b>' + sectionCorrect[key] + '/' + sectionTotal[key] + '</b><br>' + label + '</div>';
+  }
+  document.getElementById('sectionScores').innerHTML = secHTML;
+
+  // Wrong items
+  let wrongHTML = '<h3 style="margin-bottom:10px;">📋 错题汇总 (' + wrongItems.length + '题)</h3>';
+  if (wrongItems.length === 0) {
+    wrongHTML += '<p style="text-align:center;color:#27ae60;padding:20px;">🎉 全部正确！太棒了！</p>';
+  } else {
+    wrongItems.forEach(item => {
+      wrongHTML += '<div class="wrong-item"><b>#' + item.num + '</b> [' + item.section + '] ' + item.prompt + '<br>你的答案: <span style="color:#e74c3c;">' + item.userAnswer + '</span><br>正确答案: <span class="correct-answer">' + item.correctAnswer + '</span></div>';
+    });
+  }
+  document.getElementById('wrongList').innerHTML = wrongHTML;
+  document.getElementById('summaryPage').classList.add('show');
+
+  // Scroll to summary
+  document.getElementById('summaryPage').scrollIntoView({ behavior: 'smooth' });
+}
+
+// Keyboard shortcuts
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') nextQuestion();
+  if (e.key === 'ArrowLeft') prevQuestion();
+  if (e.key === 'Enter' && e.ctrlKey) submitQuiz();
+  // Number keys 1-4 for options
+  if (e.key >= '1' && e.key <= '4') {
+    const q = QUESTIONS[currentQ];
+    if (q.type !== 'spelling' && q.options) {
+      const oi = parseInt(e.key) - 1;
+      if (oi < q.options.length) {
+        const btn = document.querySelector('#qCard' + currentQ + ' .option-btn[data-oi="' + oi + '"]');
+        if (btn) btn.click();
+      }
+    }
+  }
+});
+
+renderAllQuestions();
+updateNav();
+showQuestion(0);
+</script>
+</body>
+</html>

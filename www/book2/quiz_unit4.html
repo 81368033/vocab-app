@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Day4 晚间大检查 — Stage and Screen</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: #1a1a2e; color: #eee; min-height: 100vh;
+  padding: 10px; display: flex; flex-direction: column; align-items: center;
+}
+.header {
+  text-align: center; padding: 20px 10px; width: 100%; max-width: 600px;
+}
+.header h1 { font-size: 1.5em; color: #e94560; margin-bottom: 4px; }
+.header p { font-size: 0.9em; color: #aaa; }
+.score-bar {
+  width: 100%; max-width: 600px; background: rgba(255,255,255,0.05);
+  border-radius: 12px; padding: 12px 15px; margin: 8px 0;
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 0.95em;
+}
+.score-bar .score { color: #0f3460; background: #e94560; padding: 4px 14px; border-radius: 20px; font-weight: 700; }
+.section-label {
+  width: 100%; max-width: 600px; padding: 15px 0 5px 0; text-align: center;
+  font-size: 0.85em; color: #888; letter-spacing: 2px;
+}
+.section-label.active { color: #e94560; }
+/* Progress bar */
+.progress-wrap {
+  width: 100%; max-width: 600px; height: 4px; background: rgba(255,255,255,0.1);
+  border-radius: 2px; margin: 5px 0; overflow: hidden;
+}
+.progress-fill {
+  height: 100%; background: linear-gradient(90deg, #e94560, #f39c12);
+  border-radius: 2px; transition: width 0.3s;
+}
+/* Question Card */
+.q-card {
+  width: 100%; max-width: 600px; background: #16213e; border-radius: 16px;
+  padding: 25px 20px; margin: 8px 0; box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+  display: none;
+}
+.q-card.current { display: block; }
+.q-card.done { display: none; }
+.q-num { font-size: 0.8em; color: #888; margin-bottom: 8px; }
+.q-prompt { font-size: 1.3em; font-weight: 600; margin-bottom: 15px; color: #fff; }
+.q-word { font-size: 2em; font-weight: 700; color: #e94560; margin-bottom: 12px; }
+.q-phonetic { font-size: 1em; color: #888; margin-bottom: 10px; }
+.q-meaning { font-size: 1.2em; color: #f39c12; margin-bottom: 12px; }
+/* Spelling section */
+.spell-display {
+  font-size: 1.6em; font-weight: 700; color: #0f3460; background: #f39c12;
+  padding: 12px 20px; border-radius: 10px; letter-spacing: 4px;
+  text-align: center; margin: 10px 0;
+}
+.spell-input-area {
+  display: flex; flex-direction: column; gap: 10px; margin-top: 10px;
+}
+.spell-input-area input {
+  width: 100%; padding: 14px; border-radius: 10px; border: 2px solid #333;
+  background: #1a1a2e; color: white; font-size: 1.1em; text-align: center;
+  outline: none; transition: border-color 0.2s;
+}
+.spell-input-area input:focus { border-color: #e94560; }
+.voice-btn {
+  width: 100%; padding: 12px; border-radius: 10px; border: none;
+  background: #e94560; color: white; font-size: 1em; font-weight: 600;
+  cursor: pointer; margin-top: 5px; transition: all 0.2s;
+}
+.voice-btn:active { background: #c0392b; }
+.voice-btn.listening { background: #27ae60; animation: pulse2 1s infinite; }
+@keyframes pulse2 { 0%,100% { box-shadow: 0 0 0 0 rgba(39,174,96,0.4); } 50% { box-shadow: 0 0 0 15px rgba(39,174,96,0); } }
+.voice-result {
+  text-align: center; padding: 8px; margin-top: 5px; border-radius: 8px;
+  font-size: 0.9em;
+}
+/* Multiple choice */
+.options { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.option-btn {
+  padding: 14px 16px; border-radius: 10px; border: 2px solid #333;
+  background: #1a1a2e; color: #ddd; font-size: 1em; text-align: left;
+  cursor: pointer; transition: all 0.2s;
+}
+.option-btn:hover, .option-btn:active { border-color: #e94560; background: #16213e; }
+.option-btn.selected { border-color: #e94560; background: rgba(233,69,96,0.15); }
+.option-btn.correct { border-color: #27ae60; background: rgba(39,174,96,0.2); color: #27ae60; }
+.option-btn.wrong { border-color: #e74c3c; background: rgba(231,76,60,0.2); color: #e74c3c; }
+/* Feedback */
+.feedback {
+  text-align: center; padding: 10px; margin-top: 8px; border-radius: 8px;
+  font-weight: 600; display: none;
+}
+.feedback.show { display: block; }
+.feedback.correct-fb { background: rgba(39,174,96,0.15); color: #27ae60; }
+.feedback.wrong-fb { background: rgba(231,76,60,0.15); color: #e74c3c; }
+/* Navigation */
+.nav-btns {
+  width: 100%; max-width: 600px; display: flex; gap: 10px; margin: 10px 0;
+}
+.nav-btn {
+  flex: 1; padding: 12px; border-radius: 10px; border: 1px solid #333;
+  background: #16213e; color: #ddd; font-size: 0.95em; cursor: pointer;
+  transition: all 0.2s;
+}
+.nav-btn:active { background: #0f3460; }
+.nav-btn:disabled { opacity: 0.3; cursor: default; }
+.nav-btn.submit { background: #e94560; border-color: #e94560; color: white; font-weight: 700; }
+/* Summary Page */
+.summary {
+  width: 100%; max-width: 600px; background: #16213e; border-radius: 16px;
+  padding: 25px 20px; margin: 10px 0; display: none;
+}
+.summary.show { display: block; }
+.summary h2 { color: #e94560; text-align: center; margin-bottom: 15px; }
+.summary .total-score {
+  text-align: center; font-size: 3em; font-weight: 900; color: #f39c12;
+  margin: 10px 0;
+}
+.summary .section-score {
+  display: flex; flex-wrap: wrap; gap: 10px; justify-content: center;
+  margin: 15px 0;
+}
+.summary .section-score div {
+  background: rgba(255,255,255,0.05); padding: 10px 16px; border-radius: 10px;
+  text-align: center; font-size: 0.85em;
+}
+.summary .section-score div b { color: #e94560; font-size: 1.2em; }
+.wrong-list {
+  margin-top: 15px; max-height: 400px; overflow-y: auto;
+}
+.wrong-item {
+  background: rgba(231,76,60,0.1); border-left: 3px solid #e74c3c;
+  padding: 10px 12px; margin: 8px 0; border-radius: 0 8px 8px 0;
+  font-size: 0.9em; line-height: 1.6;
+}
+.wrong-item .correct-answer { color: #27ae60; font-weight: 600; }
+/* Retry */
+.retry-btn {
+  width: 100%; padding: 14px; border-radius: 10px; border: none;
+  background: #e94560; color: white; font-size: 1.1em; font-weight: 700;
+  cursor: pointer; margin-top: 15px;
+}
+.parent-mode-hint {
+  background: rgba(243,156,18,0.1); border: 1px solid rgba(243,156,18,0.3);
+  border-radius: 10px; padding: 10px; margin: 8px 0; font-size: 0.85em;
+  color: #f39c12; text-align: center; display: none;
+}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>🌙 Day 4 晚间大检查</h1>
+  <p>Stage and Screen — 60 题 | 语音拼读+中英互译+词义辨析</p>
+</div>
+
+<div class="score-bar">
+  <span>📝 答题进度</span>
+  <span class="score" id="liveScore">0/60</span>
+</div>
+<div class="progress-wrap"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+
+<div id="sectionLabel" class="section-label active">🎤 语音拼读 (10题)</div>
+
+<div id="questionsContainer"></div>
+
+<div id="summaryPage" class="summary">
+  <h2>📊 测验报告</h2>
+  <div class="total-score" id="totalScore">0</div>
+  <div style="text-align:center;color:#aaa;">总分 / 60</div>
+  <div class="section-score" id="sectionScores"></div>
+  <div class="wrong-list" id="wrongList"></div>
+  <button class="retry-btn" onclick="location.reload()">🔄 重新测验</button>
+</div>
+
+<div class="nav-btns" id="navBtns">
+  <button class="nav-btn" id="prevQBtn" onclick="prevQuestion()" disabled>⬅ 上一题</button>
+  <button class="nav-btn submit" id="submitBtn" onclick="submitQuiz()">📋 提交全部</button>
+  <button class="nav-btn" id="nextQBtn" onclick="nextQuestion()">下一题 ➡</button>
+</div>
+
+<script>
+const QUESTIONS = [{"type": "spelling", "word": "combine", "meaning": "v.结合，组合", "phonetic": "/kəmˈbaɪn/", "spelling": "c-o-m-b-i-n-e"}, {"type": "spelling", "word": "comedy", "meaning": "n.喜剧", "phonetic": "/ˈkɒmədi/", "spelling": "c-o-m-e-d-y"}, {"type": "spelling", "word": "arrangement", "meaning": "n.安排，筹划", "phonetic": "/əˈreɪndʒmənt/", "spelling": "a-r-r-a-n-g-e-m-e-n-t"}, {"type": "spelling", "word": "definitely", "meaning": "adv.确切地，肯定地", "phonetic": "/ˈdefɪnətli/", "spelling": "d-e-f-i-n-i-t-e-l-y"}, {"type": "spelling", "word": "romantic", "meaning": "adj.浪漫的", "phonetic": "/rəʊˈmæntɪk/", "spelling": "r-o-m-a-n-t-i-c"}, {"type": "spelling", "word": "transport", "meaning": "n.交通运输系统，运输方式", "phonetic": "/ˈtrænspɔːt/", "spelling": "t-r-a-n-s-p-o-r-t"}, {"type": "spelling", "word": "awkward", "meaning": "adj.紧张的；不舒适的", "phonetic": "/ˈɔːkwəd/", "spelling": "a-w-k-w-a-r-d"}, {"type": "spelling", "word": "anger", "meaning": "n.愤怒，怒火", "phonetic": "/ˈæŋɡə/", "spelling": "a-n-g-e-r"}, {"type": "spelling", "word": "brief", "meaning": "adj.短暂的", "phonetic": "/briːf/", "spelling": "b-r-i-e-f"}, {"type": "spelling", "word": "episode", "meaning": "n.一集", "phonetic": "/ˈepɪsəʊd/", "spelling": "e-p-i-s-o-d-e"}, {"type": "cn_to_en", "word": "movement", "meaning": "n.运动，动作", "options": ["overcome", "comedy", "movement", "absence"], "answer": "movement"}, {"type": "cn_to_en", "word": "extremely", "meaning": "adv.极度，极其", "options": ["extremely", "explosive", "awkward", "ballet"], "answer": "extremely"}, {"type": "cn_to_en", "word": "normal", "meaning": "adj.正常的，平常的", "options": ["normal", "extent", "definitely", "explosive"], "answer": "normal"}, {"type": "cn_to_en", "word": "definitely", "meaning": "adv.确切地，肯定地", "options": ["escape", "responsibility", "definitely", "awkward"], "answer": "definitely"}, {"type": "cn_to_en", "word": "string", "meaning": "n.弦", "options": ["poetry", "comedy", "awkward", "string"], "answer": "string"}, {"type": "cn_to_en", "word": "absolutely", "meaning": "adv.完全地，绝对地", "options": ["disappointed", "transform", "absolutely", "opera"], "answer": "absolutely"}, {"type": "cn_to_en", "word": "energetic", "meaning": "adj.精力充沛的，充满活力的", "options": ["anger", "universe", "energetic", "extent"], "answer": "energetic"}, {"type": "cn_to_en", "word": "anger", "meaning": "n.愤怒，怒火", "options": ["anger", "absolutely", "poetry", "fictional"], "answer": "anger"}, {"type": "cn_to_en", "word": "opera", "meaning": "n.歌剧", "options": ["episode", "incredible", "opera", "movement"], "answer": "opera"}, {"type": "cn_to_en", "word": "female", "meaning": "adj.女的", "options": ["absorbed", "transform", "romantic", "female"], "answer": "female"}, {"type": "cn_to_en", "word": "arrangement", "meaning": "n.安排，筹划", "options": ["arrangement", "applaud", "ballet", "responsibility"], "answer": "arrangement"}, {"type": "cn_to_en", "word": "escape", "meaning": "v.逃离，逃避，摆脱", "options": ["movement", "brief", "escape", "disappointed"], "answer": "escape"}, {"type": "cn_to_en", "word": "plot", "meaning": "n.情节", "options": ["plot", "escape", "fictional", "applaud"], "answer": "plot"}, {"type": "cn_to_en", "word": "version", "meaning": "n.版本", "options": ["plot", "transform", "version", "anger"], "answer": "version"}, {"type": "cn_to_en", "word": "comedy", "meaning": "n.喜剧", "options": ["extremely", "comedy", "version", "energetic"], "answer": "comedy"}, {"type": "cn_to_en", "word": "documentary", "meaning": "n.纪录片", "options": ["disappointed", "overcome", "documentary", "absolutely"], "answer": "documentary"}, {"type": "cn_to_en", "word": "emotion", "meaning": "n.强烈的情感", "options": ["absolutely", "movement", "disappointed", "emotion"], "answer": "emotion"}, {"type": "cn_to_en", "word": "original", "meaning": "adj.原先的，最初的", "options": ["explosive", "appealing", "ballet", "original"], "answer": "original"}, {"type": "cn_to_en", "word": "edge", "meaning": "n.边缘", "options": ["applaud", "behave", "edge", "grateful"], "answer": "edge"}, {"type": "cn_to_en", "word": "disappointed", "meaning": "adj.失望的，沮丧的", "options": ["version", "absolutely", "disappointed", "fictional"], "answer": "disappointed"}, {"type": "en_to_cn", "word": "version", "meaning": "n.版本", "options": ["n.版本", "n.边缘", "n.强烈的情感", "adj.虚构的，编造的"], "answer": "n.版本"}, {"type": "en_to_cn", "word": "normal", "meaning": "adj.正常的，平常的", "options": ["adj.精力充沛的，充满活力的", "n.诗，诗歌", "adj.正常的，平常的", "v.控制，克服"], "answer": "adj.正常的，平常的"}, {"type": "en_to_cn", "word": "fictional", "meaning": "adj.虚构的，编造的", "options": ["adj.感谢的，感激的", "v.表现", "adj.虚构的，编造的", "n.缺乏，没有"], "answer": "adj.虚构的，编造的"}, {"type": "en_to_cn", "word": "anger", "meaning": "n.愤怒，怒火", "options": ["adj.女的", "adv.完全地，绝对地", "adj.紧张的；不舒适的", "n.愤怒，怒火"], "answer": "n.愤怒，怒火"}, {"type": "en_to_cn", "word": "string", "meaning": "n.弦", "options": ["v.鼓掌", "n.弦", "adv.极度，极其", "v.拍手，鼓掌"], "answer": "n.弦"}, {"type": "en_to_cn", "word": "universe", "meaning": "n.宇宙，天地，万物", "options": ["n.缺乏，没有", "adj.粗鲁的，无礼的", "n.纪录片", "n.宇宙，天地，万物"], "answer": "n.宇宙，天地，万物"}, {"type": "en_to_cn", "word": "responsibility", "meaning": "n.责任", "options": ["n.责任", "adj.正常的，平常的", "adj.虚构的，编造的", "adj.专心致志的"], "answer": "n.责任"}, {"type": "en_to_cn", "word": "plot", "meaning": "n.情节", "options": ["adv.确切地，肯定地", "adj.正常的，平常的", "n.情节", "n.歌剧"], "answer": "n.情节"}, {"type": "en_to_cn", "word": "aspect", "meaning": "n.方面", "options": ["n.方面", "n.愤怒，怒火", "v.控制，克服", "n.强烈的情感"], "answer": "n.方面"}, {"type": "en_to_cn", "word": "overcome", "meaning": "v.控制，克服", "options": ["adj.爆炸式的，爆发的", "v.控制，克服", "n.歌剧", "adv.极度，极其"], "answer": "v.控制，克服"}, {"type": "en_to_cn", "word": "opera", "meaning": "n.歌剧", "options": ["adj.虚构的，编造的", "adj.有吸引力的，有趣的", "adj.女的", "n.歌剧"], "answer": "n.歌剧"}, {"type": "en_to_cn", "word": "documentary", "meaning": "n.纪录片", "options": ["n.宇宙，天地，万物", "n.强烈的情感", "n.纪录片", "v.结合，组合"], "answer": "n.纪录片"}, {"type": "en_to_cn", "word": "arrangement", "meaning": "n.安排，筹划", "options": ["v.逃离，逃避，摆脱", "n.安排，筹划", "adj.爆炸式的，爆发的", "adj.原先的，最初的"], "answer": "n.安排，筹划"}, {"type": "en_to_cn", "word": "extremely", "meaning": "adv.极度，极其", "options": ["adv.极度，极其", "adj.有吸引力的，有趣的", "n.程度", "adj.专心致志的"], "answer": "adv.极度，极其"}, {"type": "en_to_cn", "word": "behave", "meaning": "v.表现", "options": ["n.喜剧", "v.鼓掌", "v.表现", "adv.确切地，肯定地"], "answer": "v.表现"}, {"type": "en_to_cn", "word": "brief", "meaning": "adj.短暂的", "options": ["adj.原先的，最初的", "adj.短暂的", "adj.精力充沛的，充满活力的", "n.交通运输系统，运输方式"], "answer": "adj.短暂的"}, {"type": "en_to_cn", "word": "escape", "meaning": "v.逃离，逃避，摆脱", "options": ["v.鼓掌", "n.方面", "v.逃离，逃避，摆脱", "n.交通运输系统，运输方式"], "answer": "v.逃离，逃避，摆脱"}, {"type": "en_to_cn", "word": "grateful", "meaning": "adj.感谢的，感激的", "options": ["adj.专心致志的", "adj.感谢的，感激的", "adj.精力充沛的，充满活力的", "n.运动，动作"], "answer": "adj.感谢的，感激的"}, {"type": "en_to_cn", "word": "transform", "meaning": "v.使改观，使变形，使转化", "options": ["v.使改观，使变形，使转化", "n.运动，动作", "n.芭蕾舞剧，芭蕾舞表演", "adj.有吸引力的，有趣的"], "answer": "v.使改观，使变形，使转化"}, {"type": "en_to_cn", "word": "extent", "meaning": "n.程度", "options": ["adj.原先的，最初的", "n.弦", "v.拍手，鼓掌", "n.程度"], "answer": "n.程度"}, {"type": "discrimination", "word": "escape", "meaning": "v.逃离，逃避，摆脱", "options": ["v.逃离，逃避，摆脱", "v.结合，组合", "n.纪录片", "adv.完全地，绝对地"], "answer": "v.逃离，逃避，摆脱"}, {"type": "discrimination", "word": "behave", "meaning": "v.表现", "options": ["n.方面", "n.一集", "v.表现", "v.使改观，使变形，使转化"], "answer": "v.表现"}, {"type": "discrimination", "word": "female", "meaning": "adj.女的", "options": ["n.缺乏，没有", "adj.女的", "n.技巧，手法", "n.宇宙，天地，万物"], "answer": "adj.女的"}, {"type": "discrimination", "word": "fictional", "meaning": "adj.虚构的，编造的", "options": ["adj.虚构的，编造的", "adj.难以置信的", "v.使改观，使变形，使转化", "adj.浪漫的"], "answer": "adj.虚构的，编造的"}, {"type": "discrimination", "word": "energetic", "meaning": "adj.精力充沛的，充满活力的", "options": ["v.使改观，使变形，使转化", "n.程度", "adj.精力充沛的，充满活力的", "n.方面"], "answer": "adj.精力充沛的，充满活力的"}, {"type": "discrimination", "word": "opera", "meaning": "n.歌剧", "options": ["adv.极度，极其", "adj.专心致志的", "n.诗，诗歌", "n.歌剧"], "answer": "n.歌剧"}, {"type": "discrimination", "word": "brief", "meaning": "adj.短暂的", "options": ["adv.确切地，肯定地", "adj.短暂的", "v.使改观，使变形，使转化", "adj.专心致志的"], "answer": "adj.短暂的"}, {"type": "discrimination", "word": "universe", "meaning": "n.宇宙，天地，万物", "options": ["n.宇宙，天地，万物", "v.结合，组合", "adj.有吸引力的，有趣的", "v.表现"], "answer": "n.宇宙，天地，万物"}, {"type": "discrimination", "word": "comedy", "meaning": "n.喜剧", "options": ["adj.短暂的", "adj.失望的，沮丧的", "v.控制，克服", "n.喜剧"], "answer": "n.喜剧"}, {"type": "discrimination", "word": "poetry", "meaning": "n.诗，诗歌", "options": ["n.技巧，手法", "n.诗，诗歌", "adj.紧张的；不舒适的", "n.歌剧"], "answer": "n.诗，诗歌"}];
+const TOTAL = QUESTIONS.length;
+const S_SPELL = {start: 0, end: 10};
+const S_CNEN = {start: 10, end: 30};
+const S_ENCN = {start: 30, end: 50};
+const S_DISC = {start: 50, end: 60};
+
+let currentQ = 0;
+let answers = new Array(TOTAL).fill(null);
+let userAnswers = new Array(TOTAL).fill(null);
+let speechSupported = false;
+let recognition = null;
+let isListening = false;
+
+// Check speech support + microphone permission
+let micPermission = 'prompt'; // 'granted','denied','prompt'
+if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  recognition = new SR();
+  recognition.lang = 'en-US';
+  recognition.continuous = false;
+  recognition.interimResults = false;
+  speechSupported = true;
+}
+// Query microphone permission (HTTPS persists; file:// always prompts)
+if (navigator.permissions && navigator.permissions.query) {
+  navigator.permissions.query({name: 'microphone'}).then(p => {
+    micPermission = p.state;
+    p.onchange = () => { micPermission = p.state; };
+  }).catch(() => {});
+}
+
+function getSection(qIdx) {
+  if (qIdx < S_SPELL.end) return 'S_SPELL';
+  if (qIdx < S_CNEN.end) return 'S_CNEN';
+  if (qIdx < S_ENCN.end) return 'S_ENCN';
+  return 'S_DISC';
+}
+
+function getSectionLabel(qIdx) {
+  const s = getSection(qIdx);
+  if (s === 'S_SPELL') return '🎤 语音拼读';
+  if (s === 'S_CNEN') return '🇨🇳→🇬🇧 中译英';
+  if (s === 'S_ENCN') return '🇬🇧→🇨🇳 英译中';
+  return '🔍 词义辨析';
+}
+
+function renderAllQuestions() {
+  const container = document.getElementById('questionsContainer');
+  container.innerHTML = '';
+
+  QUESTIONS.forEach((q, i) => {
+    const div = document.createElement('div');
+    div.className = 'q-card' + (i === 0 ? ' current' : '');
+    div.id = 'qCard' + i;
+
+    let inner = '<div class="q-num">第 ' + (i+1) + ' 题 / ' + TOTAL + ' — ' + getSectionLabel(i) + '</div>';
+
+    if (q.type === 'spelling') {
+      inner += '<div class="q-prompt">📢 看中文，先读出单词，再逐个字母拼读：</div>';
+      inner += '<div class="q-meaning">🇨🇳 ' + q.meaning + '</div>';
+      inner += '<div class="spell-input-area">';
+      inner += '<input type="text" id="spellInput' + i + '" placeholder="手动输入拼读的单词...">';
+      inner += '<button class="voice-btn" id="voiceBtn' + i + '" onclick="startVoice(' + i + ')">🎤 语音识别拼读</button>';
+      inner += '<div class="voice-result" id="voiceResult' + i + '"></div>';
+      inner += '</div>';
+      inner += '<div class="parent-mode-hint" id="parentHint' + i + '">👨‍👩‍👧 家长模式：请家长听孩子拼读后，手动输入单词并自评</div>';
+    } else {
+      // Multiple choice types
+      inner += '<div class="q-prompt">' + (q.type === 'cn_to_en' ? '🇨🇳→🇬🇧 请选择对应的英文：' : q.type === 'en_to_cn' ? '🇬🇧→🇨🇳 请选择对应的中文：' : '🔍 请选择「' + q.word + '」的正确释义：') + '</div>';
+      if (q.type === 'cn_to_en') {
+        inner += '<div class="q-meaning">' + q.meaning + '</div>';
+      } else {
+        inner += '<div class="q-word">' + q.word + '</div>';
+      }
+      inner += '<div class="options">';
+      q.options.forEach((opt, oi) => {
+        inner += '<button class="option-btn" data-q="' + i + '" data-oi="' + oi + '">' + String.fromCharCode(65+oi) + '. ' + opt + '</button>';
+      });
+      inner += '</div>';
+    }
+
+    inner += '<div class="feedback" id="fb' + i + '"></div>';
+    div.innerHTML = inner;
+    container.appendChild(div);
+  });
+
+  updateSectionLabel();
+}
+
+function showQuestion(idx) {
+  document.querySelectorAll('.q-card').forEach(c => c.classList.remove('current'));
+  const card = document.getElementById('qCard' + idx);
+  if (card) card.classList.add('current');
+  updateSectionLabel();
+  updateNav();
+}
+
+function updateSectionLabel() {
+  document.getElementById('sectionLabel').textContent = getSectionLabel(currentQ) +
+    ' (' + (getSectionEnd(currentQ) - getSectionStart(currentQ)) + '题)';
+}
+
+function getSectionStart(idx) {
+  const s = getSection(idx);
+  if (s === 'S_SPELL') return S_SPELL.start;
+  if (s === 'S_CNEN') return S_CNEN.start;
+  if (s === 'S_ENCN') return S_ENCN.start;
+  return S_DISC.start;
+}
+
+function getSectionEnd(idx) {
+  const s = getSection(idx);
+  if (s === 'S_SPELL') return S_SPELL.end;
+  if (s === 'S_CNEN') return S_CNEN.end;
+  if (s === 'S_ENCN') return S_ENCN.end;
+  return S_DISC.end;
+}
+
+function saveSpellAnswer(idx) {
+  const input = document.getElementById('spellInput' + idx);
+  if (input) {
+    userAnswers[idx] = input.value.trim().toLowerCase();
+    answers[idx] = QUESTIONS[idx].word.toLowerCase();
+  }
+}
+
+// Event delegation for option buttons
+document.addEventListener('click', function(e) {
+  const btn = e.target.closest('.option-btn');
+  if (!btn) return;
+  const qIdx = parseInt(btn.dataset.q);
+  const optIdx = parseInt(btn.dataset.oi);
+  const value = QUESTIONS[qIdx].options[optIdx];
+  // Deselect all options for this question
+  document.querySelectorAll('#qCard' + qIdx + ' .option-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  userAnswers[qIdx] = value;
+  answers[qIdx] = QUESTIONS[qIdx].answer;
+});
+
+function startVoice(idx) {
+  if (!speechSupported || !recognition) {
+    document.getElementById('voiceResult' + idx).innerHTML =
+      '<span style="color:#f39c12;">⚠ 浏览器不支持语音识别，请使用家长模式手动输入</span>';
+    document.getElementById('parentHint' + idx).style.display = 'block';
+    return;
+  }
+
+  const btn = document.getElementById('voiceBtn' + idx);
+  const resultDiv = document.getElementById('voiceResult' + idx);
+
+  if (isListening) {
+    recognition.stop();
+    btn.classList.remove('listening');
+    btn.textContent = '🎤 语音识别拼读';
+    isListening = false;
+    return;
+  }
+
+  btn.classList.add('listening');
+  btn.textContent = '🔴 正在听你拼读...';
+  resultDiv.innerHTML = '<span style="color:#f39c12;">👂 请读出单词然后逐个字母拼读...</span>';
+  isListening = true;
+
+  // If mic already granted (HTTPS), recognition starts immediately without prompt
+  // If file:// or first time, browser shows one-time allow prompt
+
+  recognition.onresult = (event) => {
+    const transcript = event.results[0][0].transcript.toLowerCase();
+    // Clean up: remove spaces, hyphens between single letters
+    const cleaned = transcript.replace(/\s+/g, '').replace(/-/g, '');
+    document.getElementById('spellInput' + idx).value = transcript;
+    userAnswers[idx] = cleaned;
+    answers[idx] = QUESTIONS[idx].word.toLowerCase();
+
+    // Show only the recognized word — do NOT reveal correct/incorrect
+    resultDiv.innerHTML = '<span style="color:#f39c12;">🎙 识别结果: <b>' + transcript + '</b></span>';
+
+    btn.classList.remove('listening');
+    btn.textContent = '🎤 语音识别拼读';
+    isListening = false;
+
+    // Auto advance after 1.5s
+    setTimeout(() => { if (currentQ === idx) nextQuestion(); }, 1500);
+  };
+
+  recognition.onerror = (event) => {
+    resultDiv.innerHTML = '<span style="color:#f39c12;">⚠ 语音识别失败: ' + event.error + '，请手动输入或使用家长模式</span>';
+    document.getElementById('parentHint' + idx).style.display = 'block';
+    btn.classList.remove('listening');
+    btn.textContent = '🎤 语音识别拼读';
+    isListening = false;
+  };
+
+  recognition.onend = () => {
+    btn.classList.remove('listening');
+    btn.textContent = '🎤 语音识别拼读';
+    isListening = false;
+  };
+
+  recognition.start();
+}
+
+function checkSpelling(idx) {
+  // Just save the answer — no hint/reveal during quiz
+  const input = document.getElementById('spellInput' + idx);
+  if (!input || !input.value.trim()) return;
+  const userWord = input.value.trim().toLowerCase();
+  const correctWord = QUESTIONS[idx].word.toLowerCase();
+  userAnswers[idx] = userWord;
+  answers[idx] = correctWord;
+  document.getElementById('parentHint' + idx).style.display = 'none';
+}
+
+function nextQuestion() {
+  // Check spelling first if on a spelling question
+  const q = QUESTIONS[currentQ];
+  if (q.type === 'spelling') {
+    const input = document.getElementById('spellInput' + currentQ);
+    if (input && input.value.trim()) {
+      checkSpelling(currentQ);
+    }
+  }
+
+  if (currentQ < TOTAL - 1) {
+    currentQ++;
+    showQuestion(currentQ);
+  }
+}
+
+function prevQuestion() {
+  if (currentQ > 0) {
+    currentQ--;
+    showQuestion(currentQ);
+  }
+}
+
+function updateNav() {
+  document.getElementById('prevQBtn').disabled = currentQ === 0;
+  document.getElementById('nextQBtn').disabled = currentQ >= TOTAL - 1;
+  const progress = ((currentQ + 1) / TOTAL) * 100;
+  document.getElementById('progressFill').style.width = progress + '%';
+
+  // Count answered
+  let answered = 0;
+  userAnswers.forEach(a => { if (a !== null && a !== '') answered++; });
+  document.getElementById('liveScore').textContent = answered + '/' + TOTAL;
+}
+
+function submitQuiz() {
+  // Check all spelling questions
+  for (let i = S_SPELL.start; i < S_SPELL.end; i++) {
+    const input = document.getElementById('spellInput' + i);
+    if (input && input.value.trim()) {
+      checkSpelling(i);
+    }
+  }
+
+  // Count scores
+  let correct = 0;
+  let sectionCorrect = { S_SPELL: 0, S_CNEN: 0, S_ENCN: 0, S_DISC: 0 };
+  let sectionTotal = {
+    S_SPELL: S_SPELL.end - S_SPELL.start,
+    S_CNEN: S_CNEN.end - S_CNEN.start,
+    S_ENCN: S_ENCN.end - S_ENCN.start,
+    S_DISC: S_DISC.end - S_DISC.start
+  };
+  let wrongItems = [];
+
+  QUESTIONS.forEach((q, i) => {
+    const ans = (userAnswers[i] || '').toString().toLowerCase().trim();
+    const correctAns = (q.answer || q.word || '').toString().toLowerCase().trim();
+
+    let isCorrect = false;
+    if (q.type === 'spelling') {
+      isCorrect = ans === correctAns;
+    } else {
+      // For multiple choice, compare the selected option text
+      isCorrect = (userAnswers[i] || '') === q.answer;
+    }
+
+    if (isCorrect) {
+      correct++;
+      sectionCorrect[getSection(i)]++;
+    } else {
+      wrongItems.push({
+        num: i + 1,
+        type: q.type,
+        prompt: q.type === 'spelling' ? q.meaning :
+                q.type === 'cn_to_en' ? q.meaning :
+                q.type === 'en_to_cn' ? q.word : q.word,
+        userAnswer: userAnswers[i] || '(未作答)',
+        correctAnswer: q.type === 'spelling' ? q.word : q.answer,
+        section: getSectionLabel(i)
+      });
+    }
+  });
+
+  // Show summary
+  document.getElementById('questionsContainer').style.display = 'none';
+  document.getElementById('navBtns').style.display = 'none';
+  document.getElementById('sectionLabel').style.display = 'none';
+  document.getElementById('totalScore').textContent = correct + ' / ' + TOTAL;
+  document.getElementById('totalScore').style.color = correct >= TOTAL * 0.8 ? '#27ae60' : correct >= TOTAL * 0.6 ? '#f39c12' : '#e74c3c';
+
+  // Section scores
+  let secHTML = '';
+  const secNames = { S_SPELL: '🎤 语音拼读', S_CNEN: '🇨🇳→🇬🇧', S_ENCN: '🇬🇧→🇨🇳', S_DISC: '🔍 词义辨析' };
+  for (const [key, label] of Object.entries(secNames)) {
+    secHTML += '<div><b>' + sectionCorrect[key] + '/' + sectionTotal[key] + '</b><br>' + label + '</div>';
+  }
+  document.getElementById('sectionScores').innerHTML = secHTML;
+
+  // Wrong items
+  let wrongHTML = '<h3 style="margin-bottom:10px;">📋 错题汇总 (' + wrongItems.length + '题)</h3>';
+  if (wrongItems.length === 0) {
+    wrongHTML += '<p style="text-align:center;color:#27ae60;padding:20px;">🎉 全部正确！太棒了！</p>';
+  } else {
+    wrongItems.forEach(item => {
+      wrongHTML += '<div class="wrong-item"><b>#' + item.num + '</b> [' + item.section + '] ' + item.prompt + '<br>你的答案: <span style="color:#e74c3c;">' + item.userAnswer + '</span><br>正确答案: <span class="correct-answer">' + item.correctAnswer + '</span></div>';
+    });
+  }
+  document.getElementById('wrongList').innerHTML = wrongHTML;
+  document.getElementById('summaryPage').classList.add('show');
+
+  // Scroll to summary
+  document.getElementById('summaryPage').scrollIntoView({ behavior: 'smooth' });
+}
+
+// Keyboard shortcuts
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') nextQuestion();
+  if (e.key === 'ArrowLeft') prevQuestion();
+  if (e.key === 'Enter' && e.ctrlKey) submitQuiz();
+  // Number keys 1-4 for options
+  if (e.key >= '1' && e.key <= '4') {
+    const q = QUESTIONS[currentQ];
+    if (q.type !== 'spelling' && q.options) {
+      const oi = parseInt(e.key) - 1;
+      if (oi < q.options.length) {
+        const btn = document.querySelector('#qCard' + currentQ + ' .option-btn[data-oi="' + oi + '"]');
+        if (btn) btn.click();
+      }
+    }
+  }
+});
+
+renderAllQuestions();
+updateNav();
+showQuestion(0);
+</script>
+</body>
+</html>

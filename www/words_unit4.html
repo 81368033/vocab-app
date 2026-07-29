@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Day4 早读单词卡 — Friends Forever</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  min-height: 100vh;
+  display: flex; flex-direction: column; align-items: center;
+  padding: 10px;
+}
+.top-bar {
+  width: 100%; max-width: 500px; display: flex; gap: 8px; padding: 5px 0;
+}
+.top-bar a {
+  color: white; text-decoration: none; font-size: 0.9em; padding: 6px 14px;
+  border-radius: 8px; background: rgba(255,255,255,0.15);
+}
+.header {
+  color: white; text-align: center; padding: 15px 10px; width: 100%; max-width: 500px;
+}
+.header h1 { font-size: 1.5em; margin-bottom: 4px; }
+.header p { font-size: 0.9em; opacity: 0.85; }
+.mode-bar {
+  display: flex; gap: 8px; margin: 10px 0; width: 100%; max-width: 500px;
+}
+.mode-btn {
+  flex: 1; padding: 12px; border: 2px solid white; border-radius: 12px;
+  background: transparent; color: white; font-size: 1em; font-weight: 600;
+  cursor: pointer; transition: all 0.2s;
+}
+.mode-btn.active { background: white; color: #667eea; }
+.progress {
+  color: white; font-size: 0.9em; margin: 5px 0; width: 100%; max-width: 500px;
+  display: flex; justify-content: space-between;
+}
+.stats { display: flex; gap: 15px; }
+.stats span { background: rgba(255,255,255,0.2); padding: 4px 12px; border-radius: 20px; font-size: 0.85em; }
+.card-container {
+  width: 100%; max-width: 500px; perspective: 1000px; margin: 10px 0;
+}
+.card {
+  background: white; border-radius: 20px; padding: 30px 20px;
+  text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+  min-height: 280px; display: flex; flex-direction: column;
+  justify-content: center; align-items: center; cursor: pointer;
+  transition: transform 0.3s; user-select: none;
+  position: relative;
+}
+.card:active { transform: scale(0.97); }
+.card .word {
+  font-size: 2.4em; font-weight: 700; color: #333; margin-bottom: 8px;
+}
+.card .phonetic {
+  font-size: 1.1em; color: #888; margin-bottom: 12px;
+}
+.card .meaning {
+  font-size: 1.3em; color: #555; margin-bottom: 8px;
+  transition: all 0.3s;
+}
+.card .meaning.hidden { filter: blur(6px); opacity: 0.3; }
+.card .tap-hint {
+  position: absolute; bottom: 12px; font-size: 0.75em; color: #bbb;
+}
+.pronounce-btn {
+  width: 56px; height: 56px; border-radius: 50%; border: none;
+  background: #667eea; color: white; font-size: 1.6em;
+  cursor: pointer; margin-top: 10px; transition: all 0.2s;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 15px rgba(102,126,234,0.4);
+}
+.pronounce-btn:active { transform: scale(0.9); background: #5a6fd6; }
+.pronounce-btn.speaking { background: #e74c3c; animation: pulse 0.6s infinite; }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(231,76,60,0.4); } 50% { box-shadow: 0 0 0 15px rgba(231,76,60,0); } }
+.action-bar {
+  display: flex; gap: 12px; margin: 15px 0; width: 100%; max-width: 500px;
+}
+.action-btn {
+  flex: 1; padding: 14px; border: none; border-radius: 12px;
+  font-size: 1em; font-weight: 600; cursor: pointer; transition: all 0.2s;
+}
+.btn-know { background: #27ae60; color: white; }
+.btn-unknown { background: #e74c3c; color: white; }
+.btn-know:active { background: #219a52; transform: scale(0.96); }
+.btn-unknown:active { background: #c0392b; transform: scale(0.96); }
+.nav-bar {
+  display: flex; gap: 8px; width: 100%; max-width: 500px;
+}
+.nav-btn {
+  flex: 1; padding: 10px; border: 1px solid rgba(255,255,255,0.4); border-radius: 10px;
+  background: rgba(255,255,255,0.15); color: white; font-size: 0.9em;
+  cursor: pointer; transition: all 0.2s;
+}
+.nav-btn:active { background: rgba(255,255,255,0.3); }
+.nav-btn:disabled { opacity: 0.3; cursor: default; }
+.summary {
+  background: white; border-radius: 20px; padding: 25px; margin: 15px 0;
+  width: 100%; max-width: 500px; text-align: center; display: none;
+}
+.summary.show { display: block; }
+.summary h2 { color: #667eea; margin-bottom: 12px; }
+.summary .result { font-size: 1.1em; line-height: 2; }
+.unknown-list {
+  text-align: left; margin-top: 12px; max-height: 200px; overflow-y: auto;
+}
+.unknown-list li { padding: 6px 0; border-bottom: 1px solid #eee; }
+</style>
+</head>
+<body>
+<div class="top-bar">
+  <a href="index.html">🏠 首页</a>
+  <a href="javascript:history.back()">⬅ 返回</a>
+</div>
+<div class="header">
+  <h1>📖 Day 4 早读单词卡</h1>
+  <p>Friends Forever — 共 73 词</p>
+</div>
+
+<div class="mode-bar">
+  <button class="mode-btn active" onclick="setMode('study')">📚 学习模式</button>
+  <button class="mode-btn" onclick="setMode('quiz')">📝 自测模式</button>
+</div>
+
+<div class="progress">
+  <span id="counter">1 / 73</span>
+  <div class="stats">
+    <span id="known-count">✅ 0</span>
+    <span id="unknown-count">❌ 0</span>
+  </div>
+</div>
+
+<div class="card-container">
+  <div class="card" id="card" onclick="flipCard()">
+    <div class="word" id="word"></div>
+    <div class="phonetic" id="phonetic"></div>
+    <div class="meaning" id="meaning"></div>
+    <button class="pronounce-btn" id="pronounceBtn" onclick="event.stopPropagation(); speak()">🔊</button>
+    <div class="tap-hint" id="tapHint"></div>
+  </div>
+</div>
+
+<div class="action-bar">
+  <button class="action-btn btn-know" onclick="markWord('known')">✅ 认识</button>
+  <button class="action-btn btn-unknown" onclick="markWord('unknown')">❌ 不认识</button>
+</div>
+
+<div class="nav-bar">
+  <button class="nav-btn" id="prevBtn" onclick="prevWord()">⬅ 上一个</button>
+  <button class="nav-btn" onclick="shuffleWords()">🔀 随机</button>
+  <button class="nav-btn" id="nextBtn" onclick="nextWord()">下一个 ➡</button>
+</div>
+
+<div class="summary" id="summary">
+  <h2>📊 本单元学习报告</h2>
+  <div class="result" id="summaryResult"></div>
+  <div class="unknown-list" id="unknownList"></div>
+  <button class="action-btn btn-know" style="margin-top:12px; width:100%;" onclick="resetCards()">🔄 重新开始</button>
+</div>
+
+<script>
+const WORDS = [{"word": "forever", "phonetic": "/fərˈevə(r)/", "meaning": "adv.永远"}, {"word": "familiar", "phonetic": "/fəˈmɪliə(r)/", "meaning": "adj.熟悉的"}, {"word": "adventure", "phonetic": "/ədˈventʃə(r)/", "meaning": "n.历险（经历），奇遇"}, {"word": "prefer", "phonetic": "/prɪˈfɜː(r)/", "meaning": "v.更喜欢"}, {"word": "lose track of", "phonetic": "", "meaning": "不了解…的情况"}, {"word": "deliver", "phonetic": "/dɪˈlɪvə(r)/", "meaning": "v.递送，传送"}, {"word": "thanks to", "phonetic": "", "meaning": "归功于…，多亏…"}, {"word": "progress", "phonetic": "/ˈprəʊɡres/", "meaning": "n.进步，进展"}, {"word": "significantly", "phonetic": "/sɪɡˈnɪfɪkəntli/", "meaning": "adv.重大地，显著地"}, {"word": "social media", "phonetic": "", "meaning": "社交媒体"}, {"word": "maintain", "phonetic": "/meɪnˈteɪn/", "meaning": "v.保持，维持"}, {"word": "wi-fi", "phonetic": "/ˈwaɪfaɪ/", "meaning": "n.无线网络，无线上网"}, {"word": "click", "phonetic": "/klɪk/", "meaning": "v.点击（鼠标）"}, {"word": "digital", "phonetic": "/ˈdɪdʒɪtl/", "meaning": "adj.数字的，数码的"}, {"word": "enable", "phonetic": "/ɪˈneɪbl/", "meaning": "v.使可能，使发生"}, {"word": "unusual", "phonetic": "/ʌnˈjuːʒuəl/", "meaning": "adj.异常的，不平常的"}, {"word": "site", "phonetic": "/saɪt/", "meaning": "n.网站"}, {"word": "tend", "phonetic": "/tend/", "meaning": "v.易于做某事"}, {"word": "update", "phonetic": "/ˌʌpˈdeɪt/", "meaning": "n.最新消息"}, {"word": "saying", "phonetic": "/ˈseɪɪŋ/", "meaning": "n.格言，谚语，警句"}, {"word": "criminal", "phonetic": "/ˈkrɪmɪnl/", "meaning": "n.罪犯"}, {"word": "bathwater", "phonetic": "/ˈbɑːθwɔːtə(r)/", "meaning": "n.浴水，洗澡水"}, {"word": "throw the baby out with the bathwater", "phonetic": "", "meaning": "不分良莠一起抛弃"}, {"word": "acquire", "phonetic": "/əˈkwaɪə(r)/", "meaning": "v.获得，得到"}, {"word": "goods", "phonetic": "/ɡʊdz/", "meaning": "n.商品"}, {"word": "prove", "phonetic": "/pruːv/", "meaning": "v.证明，证实"}, {"word": "illustrate", "phonetic": "/ˈɪləstreɪt/", "meaning": "v.（举例）说明，阐明"}, {"word": "diagram", "phonetic": "/ˈdaɪəɡræm/", "meaning": "n.图解，示意图"}, {"word": "inspiring", "phonetic": "/ɪnˈspaɪərɪŋ/", "meaning": "adj.鼓舞人心的，启发灵感的"}, {"word": "teen", "phonetic": "/tiːn/", "meaning": "n.青少年（13-19岁）"}, {"word": "pour", "phonetic": "/pɔː(r)/", "meaning": "v.灌，注，倒"}, {"word": "pot", "phonetic": "/pɒt/", "meaning": "n.锅"}, {"word": "gram", "phonetic": "/ɡræm/", "meaning": "n.克"}, {"word": "pack", "phonetic": "/pæk/", "meaning": "n.小盒，小包"}, {"word": "comfort", "phonetic": "/ˈkʌmfət/", "meaning": "n.安慰，慰藉"}, {"word": "patience", "phonetic": "/ˈpeɪʃns/", "meaning": "n.耐心"}, {"word": "passion", "phonetic": "/ˈpæʃn/", "meaning": "n.强烈的情感，激情"}, {"word": "generosity", "phonetic": "/ˌdʒenəˈrɒsəti/", "meaning": "n.慷慨，大方"}, {"word": "slice", "phonetic": "/slaɪs/", "meaning": "n.片，薄片"}, {"word": "humour", "phonetic": "/ˈhjuːmə(r)/", "meaning": "n.幽默感"}, {"word": "quality", "phonetic": "/ˈkwɒləti/", "meaning": "n.素质，品德"}, {"word": "anxious", "phonetic": "/ˈæŋkʃəs/", "meaning": "adj.焦虑的，不安的"}, {"word": "distance", "phonetic": "/ˈdɪstəns/", "meaning": "v.使与…保持距离"}, {"word": "postpone", "phonetic": "/pəˈspəʊn/", "meaning": "v.使延期，推迟"}, {"word": "ordinary", "phonetic": "/ˈɔːdnri/", "meaning": "adj.普通的，平常的"}, {"word": "scar", "phonetic": "/skɑː(r)/", "meaning": "n.伤疤"}, {"word": "dine", "phonetic": "/daɪn/", "meaning": "v.进餐"}, {"word": "chum", "phonetic": "/tʃʌm/", "meaning": "n.好朋友"}, {"word": "chap", "phonetic": "/tʃæp/", "meaning": "n.小伙子，家伙"}, {"word": "fortune", "phonetic": "/ˈfɔːtʃuːn/", "meaning": "n.大笔的钱，巨款"}, {"word": "make one's fortune", "phonetic": "", "meaning": "发财"}, {"word": "drag", "phonetic": "/dræɡ/", "meaning": "v.拖，拉"}, {"word": "ought to", "phonetic": "/ˈɔːt tə/", "meaning": "应该，应当"}, {"word": "destiny", "phonetic": "/ˈdestəni/", "meaning": "n.命运，天命"}, {"word": "correspond", "phonetic": "/ˌkɒrəˈspɒnd/", "meaning": "v.通信"}, {"word": "proposition", "phonetic": "/ˌprɒpəˈzɪʃn/", "meaning": "n.事业，生意"}, {"word": "hustle", "phonetic": "/ˈhʌsl/", "meaning": "v.拼命干，努力干"}, {"word": "staunch", "phonetic": "/stɔːntʃ/", "meaning": "adj.坚定的，忠实可靠的"}, {"word": "partner", "phonetic": "/ˈpɑːtnə(r)/", "meaning": "n.伙伴，搭档"}, {"word": "turn up", "phonetic": "", "meaning": "（意外地或终于）出现"}, {"word": "excerpt", "phonetic": "/ˈeksɜːpt/", "meaning": "n.摘录，节录"}, {"word": "appointed", "phonetic": "/əˈpɔɪntɪd/", "meaning": "adj.约定的，指定的"}, {"word": "strike", "phonetic": "/straɪk/", "meaning": "v.划（火柴）"}, {"word": "cigar", "phonetic": "/sɪˈɡɑː(r)/", "meaning": "n.雪茄烟"}, {"word": "plain", "phonetic": "/pleɪn/", "meaning": "adj.简单的，朴素"}, {"word": "scene", "phonetic": "/siːn/", "meaning": "n.场景"}, {"word": "bitterly", "phonetic": "/ˈbɪtəli/", "meaning": "adv.痛苦地，愤恨地"}, {"word": "ashamed", "phonetic": "/əˈʃeɪmd/", "meaning": "adj.感到不好意思的，难为情的"}, {"word": "unfold", "phonetic": "/ʌnˈfəʊld/", "meaning": "v.（卷着的东西）展开，打开"}, {"word": "location", "phonetic": "/ləʊˈkeɪʃn/", "meaning": "n.地点，位置"}, {"word": "surroundings", "phonetic": "/səˈraʊndɪŋz/", "meaning": "n.周围的事物，环境"}, {"word": "personality", "phonetic": "/ˌpɜːsəˈnæləti/", "meaning": "n.个性，性格"}, {"word": "atmosphere", "phonetic": "/ˈætməsfɪə(r)/", "meaning": "n.气氛，氛围，环境"}];
+let currentIndex = 0;
+let mode = 'study';
+let knownSet = new Set();
+let unknownSet = new Set();
+let shuffled = false;
+let synth = window.speechSynthesis;
+let currentUtterance = null;
+
+function renderCard() {
+  if (currentIndex >= WORDS.length) {
+    showSummary();
+    return;
+  }
+  const w = WORDS[currentIndex];
+  document.getElementById('word').textContent = w.word;
+  document.getElementById('phonetic').textContent = w.phonetic || '';
+  document.getElementById('counter').textContent = (currentIndex + 1) + ' / ' + WORDS.length;
+
+  const meaningEl = document.getElementById('meaning');
+  const tapHint = document.getElementById('tapHint');
+
+  if (mode === 'study') {
+    meaningEl.textContent = w.meaning;
+    meaningEl.classList.remove('hidden');
+    tapHint.textContent = '';
+  } else {
+    meaningEl.textContent = w.meaning;
+    meaningEl.classList.add('hidden');
+    tapHint.textContent = '👆 点击卡片显示释义';
+  }
+
+  // Highlight if marked
+  const card = document.getElementById('card');
+  card.style.border = '';
+  if (knownSet.has(currentIndex)) card.style.border = '4px solid #27ae60';
+  if (unknownSet.has(currentIndex)) card.style.border = '4px solid #e74c3c';
+
+  updateNav();
+  updateStats();
+}
+
+function flipCard() {
+  if (mode === 'quiz') {
+    const meaningEl = document.getElementById('meaning');
+    meaningEl.classList.toggle('hidden');
+    document.getElementById('tapHint').textContent =
+      meaningEl.classList.contains('hidden') ? '👆 点击卡片显示释义' : '';
+  }
+}
+
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.mode-btn').forEach(b => {
+    if (b.textContent.includes(m === 'study' ? '学习' : '自测')) b.classList.add('active');
+  });
+  renderCard();
+}
+
+function speak() {
+  if (currentIndex >= WORDS.length) return;
+  synth.cancel();
+  const w = WORDS[currentIndex];
+  const utterance = new SpeechSynthesisUtterance(w.word);
+  utterance.lang = 'en-US';
+  utterance.rate = 0.85;
+  const btn = document.getElementById('pronounceBtn');
+
+  utterance.onstart = () => btn.classList.add('speaking');
+  utterance.onend = () => btn.classList.remove('speaking');
+  utterance.onerror = () => btn.classList.remove('speaking');
+
+  currentUtterance = utterance;
+  synth.speak(utterance);
+}
+
+function markWord(type) {
+  if (currentIndex >= WORDS.length) return;
+  if (type === 'known') {
+    knownSet.add(currentIndex);
+    unknownSet.delete(currentIndex);
+  } else {
+    unknownSet.add(currentIndex);
+    knownSet.delete(currentIndex);
+  }
+  renderCard();
+}
+
+function nextWord() {
+  if (currentIndex < WORDS.length - 1) {
+    currentIndex++;
+    renderCard();
+  }
+}
+
+function prevWord() {
+  if (currentIndex > 0) {
+    currentIndex--;
+    renderCard();
+  }
+}
+
+function shuffleWords() {
+  // Fisher-Yates shuffle indices
+  for (let i = WORDS.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [WORDS[i], WORDS[j]] = [WORDS[j], WORDS[i]];
+  }
+  currentIndex = 0;
+  knownSet.clear();
+  unknownSet.clear();
+  shuffled = true;
+  renderCard();
+}
+
+function updateNav() {
+  document.getElementById('prevBtn').disabled = currentIndex === 0;
+  document.getElementById('nextBtn').disabled = currentIndex >= WORDS.length - 1;
+}
+
+function updateStats() {
+  document.getElementById('known-count').textContent = '✅ ' + knownSet.size;
+  document.getElementById('unknown-count').textContent = '❌ ' + unknownSet.size;
+}
+
+function showSummary() {
+  const total = WORDS.length;
+  const known = knownSet.size;
+  const unknown = unknownSet.size;
+  const unmarked = total - known - unknown;
+  document.getElementById('summaryResult').innerHTML =
+    '总计: <b>' + total + '</b> 词<br>' +
+    '✅ 认识: <b>' + known + '</b><br>' +
+    '❌ 不认识: <b>' + unknown + '</b><br>' +
+    '⬜ 未标记: <b>' + unmarked + '</b>';
+
+  const ul = document.getElementById('unknownList');
+  ul.innerHTML = '<h3 style="margin-bottom:8px;">📋 不认识的单词：</h3>';
+  if (unknownSet.size === 0) {
+    ul.innerHTML += '<p style="color:#27ae60;">🎉 太棒了！全部掌握！</p>';
+  } else {
+    const items = Array.from(unknownSet).sort((a,b) => a-b);
+    ul.innerHTML += '<ol>' + items.map(i =>
+      '<li><b>' + WORDS[i].word + '</b> — ' + WORDS[i].meaning + '</li>'
+    ).join('') + '</ol>';
+  }
+
+  document.getElementById('summary').classList.add('show');
+  document.getElementById('card').style.display = 'none';
+  document.querySelector('.action-bar').style.display = 'none';
+}
+
+function resetCards() {
+  currentIndex = 0;
+  knownSet.clear();
+  unknownSet.clear();
+  document.getElementById('summary').classList.remove('show');
+  document.getElementById('card').style.display = '';
+  document.querySelector('.action-bar').style.display = '';
+  renderCard();
+}
+
+// Keyboard navigation
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') nextWord();
+  if (e.key === 'ArrowLeft') prevWord();
+  if (e.key === 'ArrowUp' || e.key === 'k') markWord('known');
+  if (e.key === 'ArrowDown' || e.key === 'u') markWord('unknown');
+  if (e.key === ' ') { e.preventDefault(); flipCard(); }
+  if (e.key === 'p' || e.key === 'P') speak();
+});
+
+// Swipe support
+let touchStartX = 0;
+document.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; });
+document.addEventListener('touchend', e => {
+  const diff = e.changedTouches[0].clientX - touchStartX;
+  if (Math.abs(diff) > 60) {
+    if (diff < 0) nextWord();
+    else prevWord();
+  }
+});
+
+// Initial render
+renderCard();
+</script>
+</body>
+</html>
