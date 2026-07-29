@@ -255,7 +255,7 @@ function renderAllQuestions() {
       }
       inner += '<div class="options">';
       q.options.forEach((opt, oi) => {
-        inner += '<button class="option-btn" id="opt' + i + '_' + oi + '" onclick="selectOption(' + i + ', ' + oi + ', '' + opt.replace(/'/g, "\'") + '')">' + String.fromCharCode(65+oi) + '. ' + opt + '</button>';
+        inner += '<button class="option-btn" data-q="' + i + '" data-oi="' + oi + '">' + String.fromCharCode(65+oi) + '. ' + opt + '</button>';
       });
       inner += '</div>';
     }
@@ -305,13 +305,19 @@ function saveSpellAnswer(idx) {
   }
 }
 
-function selectOption(idx, oi, value) {
+// Event delegation for option buttons
+document.addEventListener('click', function(e) {
+  const btn = e.target.closest('.option-btn');
+  if (!btn) return;
+  const qIdx = parseInt(btn.dataset.q);
+  const optIdx = parseInt(btn.dataset.oi);
+  const value = QUESTIONS[qIdx].options[optIdx];
   // Deselect all options for this question
-  document.querySelectorAll('#qCard' + idx + ' .option-btn').forEach(b => b.classList.remove('selected'));
-  document.getElementById('opt' + idx + '_' + oi).classList.add('selected');
-  userAnswers[idx] = value;
-  answers[idx] = QUESTIONS[idx].answer;
-}
+  document.querySelectorAll('#qCard' + qIdx + ' .option-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  userAnswers[qIdx] = value;
+  answers[qIdx] = QUESTIONS[qIdx].answer;
+});
 
 function startVoice(idx) {
   if (!speechSupported || !recognition) {
@@ -524,7 +530,10 @@ document.addEventListener('keydown', e => {
     const q = QUESTIONS[currentQ];
     if (q.type !== 'spelling' && q.options) {
       const oi = parseInt(e.key) - 1;
-      if (oi < q.options.length) selectOption(currentQ, oi, q.options[oi]);
+      if (oi < q.options.length) {
+        const btn = document.querySelector('#qCard' + currentQ + ' .option-btn[data-oi="' + oi + '"]');
+        if (btn) btn.click();
+      }
     }
   }
 });
