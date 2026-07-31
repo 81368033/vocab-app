@@ -1,9 +1,13 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>Day3 晚间大检查 — Family Matters</title>
+<script src="lib/phoneme-dict.js"></script>
+<script src="lib/phoneme-matcher.js"></script>
+<script src="lib/native-speech.js"></script>
+<script src="lib/quiz-spelling.js"></script>
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
 body {
@@ -35,7 +39,6 @@ body {
   font-size: 0.85em; color: #888; letter-spacing: 2px;
 }
 .section-label.active { color: #e94560; }
-/* Progress bar */
 .progress-wrap {
   width: 100%; max-width: 600px; height: 4px; background: rgba(255,255,255,0.1);
   border-radius: 2px; margin: 5px 0; overflow: hidden;
@@ -44,7 +47,6 @@ body {
   height: 100%; background: linear-gradient(90deg, #e94560, #f39c12);
   border-radius: 2px; transition: width 0.3s;
 }
-/* Question Card */
 .q-card {
   width: 100%; max-width: 600px; background: #16213e; border-radius: 16px;
   padding: 25px 20px; margin: 8px 0; box-shadow: 0 8px 30px rgba(0,0,0,0.3);
@@ -57,7 +59,6 @@ body {
 .q-word { font-size: 2em; font-weight: 700; color: #e94560; margin-bottom: 12px; }
 .q-phonetic { font-size: 1em; color: #888; margin-bottom: 10px; }
 .q-meaning { font-size: 1.2em; color: #f39c12; margin-bottom: 12px; }
-/* Spelling section */
 .spell-display {
   font-size: 1.6em; font-weight: 700; color: #0f3460; background: #f39c12;
   padding: 12px 20px; border-radius: 10px; letter-spacing: 4px;
@@ -84,7 +85,6 @@ body {
   text-align: center; padding: 8px; margin-top: 5px; border-radius: 8px;
   font-size: 0.9em;
 }
-/* Multiple choice */
 .options { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
 .option-btn {
   padding: 14px 16px; border-radius: 10px; border: 2px solid #333;
@@ -95,7 +95,6 @@ body {
 .option-btn.selected { border-color: #e94560; background: rgba(233,69,96,0.15); }
 .option-btn.correct { border-color: #27ae60; background: rgba(39,174,96,0.2); color: #27ae60; }
 .option-btn.wrong { border-color: #e74c3c; background: rgba(231,76,60,0.2); color: #e74c3c; }
-/* Feedback */
 .feedback {
   text-align: center; padding: 10px; margin-top: 8px; border-radius: 8px;
   font-weight: 600; display: none;
@@ -103,7 +102,6 @@ body {
 .feedback.show { display: block; }
 .feedback.correct-fb { background: rgba(39,174,96,0.15); color: #27ae60; }
 .feedback.wrong-fb { background: rgba(231,76,60,0.15); color: #e74c3c; }
-/* Navigation */
 .nav-btns {
   width: 100%; max-width: 600px; display: flex; gap: 10px; margin: 10px 0;
 }
@@ -115,7 +113,6 @@ body {
 .nav-btn:active { background: #0f3460; }
 .nav-btn:disabled { opacity: 0.3; cursor: default; }
 .nav-btn.submit { background: #e94560; border-color: #e94560; color: white; font-weight: 700; }
-/* Summary Page */
 .summary {
   width: 100%; max-width: 600px; background: #16213e; border-radius: 16px;
   padding: 25px 20px; margin: 10px 0; display: none;
@@ -144,11 +141,42 @@ body {
   font-size: 0.9em; line-height: 1.6;
 }
 .wrong-item .correct-answer { color: #27ae60; font-weight: 600; }
-/* Retry */
 .retry-btn {
   width: 100%; padding: 14px; border-radius: 10px; border: none;
   background: #e94560; color: white; font-size: 1.1em; font-weight: 700;
   cursor: pointer; margin-top: 15px;
+}
+/* Letter keyboard */
+.spell-input-lg {
+  width: 100%; padding: 14px; border-radius: 10px; border: 2px solid #333;
+  background: #1a1a2e; color: #f39c12; font-size: 1.4em; text-align: center;
+  letter-spacing: 4px; font-weight: 700; outline: none; transition: border-color 0.2s;
+  font-family: 'Courier New', monospace;
+}
+.spell-input-lg:focus { border-color: #e94560; }
+.letter-keyboard { margin: 8px 0; user-select: none; -webkit-user-select: none; }
+.letter-row { display: flex; gap: 4px; justify-content: center; margin-bottom: 4px; }
+.letter-btn {
+  min-width: 30px; height: 40px; padding: 4px 6px; border-radius: 8px;
+  border: 1px solid #444; background: #1a1a2e; color: #ddd;
+  font-size: 0.95em; font-weight: 600; cursor: pointer; transition: all 0.15s;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.letter-btn:active { background: #e94560; border-color: #e94560; color: white; transform: scale(0.92); }
+.letter-row.letter-actions { gap: 8px; margin-top: 6px; }
+.letter-btn.letter-fn { min-width: 50px; background: rgba(255,255,255,0.06); font-size: 1.1em; }
+.letter-btn.letter-confirm { min-width: 70px; background: #27ae60; border-color: #27ae60; color: white; }
+.letter-btn.letter-confirm:active { background: #1e8449; }
+.voice-btn-sm {
+  width: 100%; padding: 10px; border-radius: 10px; border: 1px dashed #555;
+  background: transparent; color: #999; font-size: 0.85em; cursor: pointer;
+  margin-top: 8px; transition: all 0.2s;
+}
+.voice-btn-sm:active { border-color: #e94560; color: #e94560; }
+.voice-btn-sm.listening { background: #27ae60; border-color: #27ae60; color: white; border-style: solid; }
+.kb-hint {
+  text-align: center; padding: 6px; margin-top: 4px; border-radius: 6px;
+  font-size: 0.75em; color: #666;
 }
 .parent-mode-hint {
   background: rgba(243,156,18,0.1); border: 1px solid rgba(243,156,18,0.3);
@@ -204,78 +232,80 @@ let currentQ = 0;
 let answers = new Array(TOTAL).fill(null);
 let userAnswers = new Array(TOTAL).fill(null);
 let speechSupported = false;
-let recognition = null;
 let isListening = false;
 
-// Check speech support + microphone permission
-let micPermission = 'prompt'; // 'granted','denied','prompt'
-if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  recognition = new SR();
-  recognition.lang = 'en-US';
-  recognition.continuous = false;
-  recognition.interimResults = false;
+if ("webkitSpeechRecognition" in window || "SpeechRecognition" in window) {
   speechSupported = true;
 }
-// Query microphone permission (HTTPS persists; file:// always prompts)
+
+function createRecognition() {
+  if (!speechSupported) return null;
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var rec = new SR();
+  rec.lang = "en-US";
+  rec.continuous = false;
+  rec.interimResults = false;
+  rec.maxAlternatives = 5;
+  return rec;
+}
+
+let micPermission = "prompt";
 if (navigator.permissions && navigator.permissions.query) {
-  navigator.permissions.query({name: 'microphone'}).then(p => {
+  navigator.permissions.query({name: "microphone"}).then(function(p) {
     micPermission = p.state;
-    p.onchange = () => { micPermission = p.state; };
-  }).catch(() => {});
+    p.onchange = function() { micPermission = p.state; };
+  }).catch(function(){});
 }
 
 function getSection(qIdx) {
-  if (qIdx < S_SPELL.end) return 'S_SPELL';
-  if (qIdx < S_CNEN.end) return 'S_CNEN';
-  if (qIdx < S_ENCN.end) return 'S_ENCN';
-  return 'S_DISC';
+  if (qIdx < S_SPELL.end) return "S_SPELL";
+  if (qIdx < S_CNEN.end) return "S_CNEN";
+  if (qIdx < S_ENCN.end) return "S_ENCN";
+  return "S_DISC";
 }
 
 function getSectionLabel(qIdx) {
-  const s = getSection(qIdx);
-  if (s === 'S_SPELL') return '🎤 语音拼读';
-  if (s === 'S_CNEN') return '🇨🇳→🇬🇧 中译英';
-  if (s === 'S_ENCN') return '🇬🇧→🇨🇳 英译中';
-  return '🔍 词义辨析';
+  var s = getSection(qIdx);
+  if (s === "S_SPELL") return "🎤 语音拼读";
+  if (s === "S_CNEN") return "🇨🇳→🇬🇧 中译英";
+  if (s === "S_ENCN") return "🇬🇧→🇨🇳 英译中";
+  return "🔍 词义辨析";
 }
 
 function renderAllQuestions() {
-  const container = document.getElementById('questionsContainer');
-  container.innerHTML = '';
+  var container = document.getElementById("questionsContainer");
+  container.innerHTML = "";
 
-  QUESTIONS.forEach((q, i) => {
-    const div = document.createElement('div');
-    div.className = 'q-card' + (i === 0 ? ' current' : '');
-    div.id = 'qCard' + i;
+  QUESTIONS.forEach(function(q, i) {
+    var div = document.createElement("div");
+    div.className = "q-card" + (i === 0 ? " current" : "");
+    div.id = "qCard" + i;
 
-    let inner = '<div class="q-num">第 ' + (i+1) + ' 题 / ' + TOTAL + ' — ' + getSectionLabel(i) + '</div>';
+    var inner = "<div class=\"q-num\">第 " + (i+1) + " 题 / " + TOTAL + " — " + getSectionLabel(i) + "</div>";
 
-    if (q.type === 'spelling') {
-      inner += '<div class="q-prompt">📢 看中文，先读出单词，再逐个字母拼读：</div>';
-      inner += '<div class="q-meaning">🇨🇳 ' + q.meaning + '</div>';
-      inner += '<div class="spell-input-area">';
-      inner += '<input type="text" id="spellInput' + i + '" placeholder="手动输入拼读的单词...">';
-      inner += '<button class="voice-btn" id="voiceBtn' + i + '" onclick="startVoice(' + i + ')">🎤 语音识别拼读</button>';
-      inner += '<div class="voice-result" id="voiceResult' + i + '"></div>';
-      inner += '</div>';
-      inner += '<div class="parent-mode-hint" id="parentHint' + i + '">👨‍👩‍👧 家长模式：请家长听孩子拼读后，手动输入单词并自评</div>';
+    if (q.type === "spelling") {
+      inner += "<div class=\"q-prompt\">✏️ 请拼写单词（点字母 / 打字 / 语音）：</div>";
+      inner += "<div class=\"q-meaning\">🇨🇳 " + q.meaning + "</div>";
+      inner += "<input type=\"text\" id=\"spellInput" + i + "\" class=\"spell-input-lg\" placeholder=\"在此拼写...\" oninput=\"checkSpelling(" + i + ")\" autocomplete=\"off\" autocorrect=\"off\" autocapitalize=\"off\" spellcheck=\"false\">";
+      inner += QuizSpelling.renderKeyboard(i);
+      inner += "<button class=\"voice-btn-sm\" id=\"voiceBtn" + i + "\" onclick=\"startVoice(" + i + ")\">🎤 语音输入</button>";
+      inner += "<div class=\"voice-result\" id=\"voiceResult" + i + "\"></div>";
+      inner += "<div class=\"kb-hint\">💡 也可直接打字，或使用手机键盘 🎤 键语音输入</div>";
     } else {
-      // Multiple choice types
-      inner += '<div class="q-prompt">' + (q.type === 'cn_to_en' ? '🇨🇳→🇬🇧 请选择对应的英文：' : q.type === 'en_to_cn' ? '🇬🇧→🇨🇳 请选择对应的中文：' : '🔍 请选择「' + q.word + '」的正确释义：') + '</div>';
-      if (q.type === 'cn_to_en') {
-        inner += '<div class="q-meaning">' + q.meaning + '</div>';
+      inner += "<div class=\"q-prompt\">" + (q.type === "cn_to_en" ? "🇨🇳→🇬🇧 请选择对应的英文：" : q.type === "en_to_cn" ? "🇬🇧→🇨🇳 请选择对应的中文：" : "🔍 请选择「" + q.word + "」的正确释义：") + "</div>";
+      if (q.type === "cn_to_en") {
+        inner += "<div class=\"q-meaning\">" + q.meaning + "</div>";
       } else {
-        inner += '<div class="q-word">' + q.word + '</div>';
+        inner += "<div class=\"q-word\">" + q.word + "</div>";
       }
-      inner += '<div class="options">';
-      q.options.forEach((opt, oi) => {
-        inner += '<button class="option-btn" data-q="' + i + '" data-oi="' + oi + '">' + String.fromCharCode(65+oi) + '. ' + opt + '</button>';
+      inner += "<div class=\"options\">";
+      q.options.forEach(function(opt, oi) {
+        inner += "<button class=\"option-btn\" data-q=\"" + i + "\" data-oi=\"" + oi + "\">" + String.fromCharCode(65+oi) + ". " + opt + "</button>";
       });
-      inner += '</div>';
+      inner += "</div>";
     }
 
-    inner += '<div class="feedback" id="fb' + i + '"></div>';
+    inner += "<div class=\"feedback\" id=\"fb" + i + "\"></div>";
     div.innerHTML = inner;
     container.appendChild(div);
   });
@@ -284,135 +314,176 @@ function renderAllQuestions() {
 }
 
 function showQuestion(idx) {
-  document.querySelectorAll('.q-card').forEach(c => c.classList.remove('current'));
-  const card = document.getElementById('qCard' + idx);
-  if (card) card.classList.add('current');
+  document.querySelectorAll(".q-card").forEach(function(c) { c.classList.remove("current"); });
+  var card = document.getElementById("qCard" + idx);
+  if (card) card.classList.add("current");
   updateSectionLabel();
   updateNav();
 }
 
 function updateSectionLabel() {
-  document.getElementById('sectionLabel').textContent = getSectionLabel(currentQ) +
-    ' (' + (getSectionEnd(currentQ) - getSectionStart(currentQ)) + '题)';
+  document.getElementById("sectionLabel").textContent = getSectionLabel(currentQ) +
+    " (" + (getSectionEnd(currentQ) - getSectionStart(currentQ)) + "题)";
 }
 
 function getSectionStart(idx) {
-  const s = getSection(idx);
-  if (s === 'S_SPELL') return S_SPELL.start;
-  if (s === 'S_CNEN') return S_CNEN.start;
-  if (s === 'S_ENCN') return S_ENCN.start;
+  var s = getSection(idx);
+  if (s === "S_SPELL") return S_SPELL.start;
+  if (s === "S_CNEN") return S_CNEN.start;
+  if (s === "S_ENCN") return S_ENCN.start;
   return S_DISC.start;
 }
 
 function getSectionEnd(idx) {
-  const s = getSection(idx);
-  if (s === 'S_SPELL') return S_SPELL.end;
-  if (s === 'S_CNEN') return S_CNEN.end;
-  if (s === 'S_ENCN') return S_ENCN.end;
+  var s = getSection(idx);
+  if (s === "S_SPELL") return S_SPELL.end;
+  if (s === "S_CNEN") return S_CNEN.end;
+  if (s === "S_ENCN") return S_ENCN.end;
   return S_DISC.end;
 }
 
 function saveSpellAnswer(idx) {
-  const input = document.getElementById('spellInput' + idx);
+  var input = document.getElementById("spellInput" + idx);
   if (input) {
     userAnswers[idx] = input.value.trim().toLowerCase();
     answers[idx] = QUESTIONS[idx].word.toLowerCase();
   }
 }
 
-// Event delegation for option buttons
-document.addEventListener('click', function(e) {
-  const btn = e.target.closest('.option-btn');
+document.addEventListener("click", function(e) {
+  var btn = e.target.closest(".option-btn");
   if (!btn) return;
-  const qIdx = parseInt(btn.dataset.q);
-  const optIdx = parseInt(btn.dataset.oi);
-  const value = QUESTIONS[qIdx].options[optIdx];
-  // Deselect all options for this question
-  document.querySelectorAll('#qCard' + qIdx + ' .option-btn').forEach(b => b.classList.remove('selected'));
-  btn.classList.add('selected');
+  var qIdx = parseInt(btn.dataset.q);
+  var optIdx = parseInt(btn.dataset.oi);
+  var value = QUESTIONS[qIdx].options[optIdx];
+  document.querySelectorAll("#qCard" + qIdx + " .option-btn").forEach(function(b) { b.classList.remove("selected"); });
+  btn.classList.add("selected");
   userAnswers[qIdx] = value;
   answers[qIdx] = QUESTIONS[qIdx].answer;
 });
 
-function startVoice(idx) {
-  if (!speechSupported || !recognition) {
-    document.getElementById('voiceResult' + idx).innerHTML =
-      '<span style="color:#f39c12;">⚠ 浏览器不支持语音识别，请使用家长模式手动输入</span>';
-    document.getElementById('parentHint' + idx).style.display = 'block';
-    return;
-  }
+var voiceActiveIdx = -1;
 
-  const btn = document.getElementById('voiceBtn' + idx);
-  const resultDiv = document.getElementById('voiceResult' + idx);
+function errMsg(e) {
+  var m = {
+    "not-allowed": "麦克风权限未授权（需HTTPS或使用APK）",
+    "no-speech": "未检测到语音，请靠近麦克风重试",
+    "audio-capture": "未找到麦克风设备",
+    "network": "网络错误，语音识别需联网",
+    "service-not-allowed": "浏览器不支持语音识别，请用HTTPS或安装APK",
+    "not-supported": "浏览器不支持语音识别，建议使用Chrome或APK",
+    "aborted": "已取消"
+  };
+  return m[e] || e;
+}
+
+async function startVoice(idx) {
+  var btn = document.getElementById("voiceBtn" + idx);
+  var resultDiv = document.getElementById("voiceResult" + idx);
+  var targetWord = QUESTIONS[idx].word.toLowerCase();
 
   if (isListening) {
-    recognition.stop();
-    btn.classList.remove('listening');
-    btn.textContent = '🎤 语音识别拼读';
+    voiceActiveIdx = -1;
+    if (typeof NativeSpeech !== "undefined") { try { NativeSpeech.stopListen(); } catch(e) {} }
+    btn.classList.remove("listening");
+    btn.textContent = "🎤 语音输入";
     isListening = false;
     return;
   }
 
-  btn.classList.add('listening');
-  btn.textContent = '🔴 正在听你拼读...';
-  resultDiv.innerHTML = '<span style="color:#f39c12;">👂 请读出单词然后逐个字母拼读...</span>';
+  btn.classList.add("listening");
+  btn.textContent = "🔴 正在听... (点击停止)";
+  resultDiv.innerHTML = "<span style=\"color:#f39c12\">👂 请读出单词...</span>";
   isListening = true;
+  voiceActiveIdx = idx;
 
-  // If mic already granted (HTTPS), recognition starts immediately without prompt
-  // If file:// or first time, browser shows one-time allow prompt
+  try {
+    if (typeof NativeSpeech !== "undefined" && NativeSpeech.isNativeAvailable()) {
+      var result = await NativeSpeech.listen({ language: "en-US", maxResults: 5 });
+      if (voiceActiveIdx !== idx) return;
+      if (result && result.matches && result.matches.length > 0) {
+        var heard = result.matches[0];
+        var heardClean = heard.toLowerCase().replace(/\s+/g, "").replace(/-/g, "");
+        document.getElementById("spellInput" + idx).value = heardClean;
+        userAnswers[idx] = heardClean;
+        answers[idx] = targetWord;
+        resultDiv.innerHTML = "<span style=\"color:#27ae60\">✅ 识别结果: <b>" + heardClean + "</b></span>";
+      } else if (result && result.error) {
+        resultDiv.innerHTML = "<span style=\"color:#e74c3c\">⚠ " + errMsg(result.error) + "</span>"; QuizSpelling.focusInputForVoice(idx);
+      } else {
+        resultDiv.innerHTML = "<span style=\"color:#e74c3c\">❓ 没听清，请重试或使用字母键盘</span>"; QuizSpelling.focusInputForVoice(idx);
+      }
+    }
+    else if (speechSupported) {
+      var recognition = createRecognition();
+      if (!recognition) {
+        resultDiv.innerHTML = "<span style=\"color:#f39c12\">⚠ 浏览器不支持语音识别，请使用字母键盘或打字</span>"; QuizSpelling.focusInputForVoice(idx);
+        isListening = false;
+        btn.classList.remove("listening");
+        btn.textContent = "🎤 语音输入";
+        voiceActiveIdx = -1;
+        return;
+      }
+      var transcript = await new Promise(function(resolve) {
+        var done = false;
+        recognition.onresult = function(e) {
+          if (!done) { done = true; resolve(e.results[0][0].transcript); }
+        };
+        recognition.onerror = function(e) {
+          if (!done) { done = true; resolve("__error__:" + (e.error || "unknown")); }
+        };
+        recognition.onend = function() {
+          if (!done) { done = true; resolve(""); }
+        };
+        setTimeout(function() {
+          try { recognition.stop(); } catch(e) {}
+          if (!done) { done = true; resolve(""); }
+        }, 10000);
+        try { recognition.start(); } catch(e) {
+          if (!done) { done = true; resolve("__error__:" + e.message); }
+        }
+      });
+      if (voiceActiveIdx !== idx) return;
+      if (transcript.indexOf("__error__:") === 0) {
+        var rawErr = transcript.slice(10);
+        resultDiv.innerHTML = "<span style=\"color:#e74c3c\">⚠ " + errMsg(rawErr) + "</span>"; QuizSpelling.focusInputForVoice(idx);
+      } else if (transcript) {
+        var cleaned = transcript.replace(/\s+/g, "").replace(/-/g, "").toLowerCase();
+        document.getElementById("spellInput" + idx).value = cleaned;
+        userAnswers[idx] = cleaned;
+        answers[idx] = targetWord;
+        resultDiv.innerHTML = "<span style=\"color:#27ae60\">✅ 识别结果: <b>" + cleaned + "</b></span>";
+      } else {
+        resultDiv.innerHTML = "<span style=\"color:#e74c3c\">❓ 没听清，请重试或使用字母键盘</span>"; QuizSpelling.focusInputForVoice(idx);
+      }
+    } else {
+      resultDiv.innerHTML = "<span style=\"color:#f39c12\">⚠ 浏览器不支持语音识别，请使用字母键盘或打字</span>"; QuizSpelling.focusInputForVoice(idx);
+    }
+  } catch(e) {
+    console.warn("Voice error:", e.message);
+    if (voiceActiveIdx !== idx) return;
+    resultDiv.innerHTML = "<span style=\"color:#e74c3c\">⚠ 识别出错，请重试或使用字母键盘</span>"; QuizSpelling.focusInputForVoice(idx);
+  }
 
-  recognition.onresult = (event) => {
-    const transcript = event.results[0][0].transcript.toLowerCase();
-    // Clean up: remove spaces, hyphens between single letters
-    const cleaned = transcript.replace(/\s+/g, '').replace(/-/g, '');
-    document.getElementById('spellInput' + idx).value = transcript;
-    userAnswers[idx] = cleaned;
-    answers[idx] = QUESTIONS[idx].word.toLowerCase();
-
-    // Show only the recognized word — do NOT reveal correct/incorrect
-    resultDiv.innerHTML = '<span style="color:#f39c12;">🎙 识别结果: <b>' + transcript + '</b></span>';
-
-    btn.classList.remove('listening');
-    btn.textContent = '🎤 语音识别拼读';
-    isListening = false;
-
-    // Auto advance after 1.5s
-    setTimeout(() => { if (currentQ === idx) nextQuestion(); }, 1500);
-  };
-
-  recognition.onerror = (event) => {
-    resultDiv.innerHTML = '<span style="color:#f39c12;">⚠ 语音识别失败: ' + event.error + '，请手动输入或使用家长模式</span>';
-    document.getElementById('parentHint' + idx).style.display = 'block';
-    btn.classList.remove('listening');
-    btn.textContent = '🎤 语音识别拼读';
-    isListening = false;
-  };
-
-  recognition.onend = () => {
-    btn.classList.remove('listening');
-    btn.textContent = '🎤 语音识别拼读';
-    isListening = false;
-  };
-
-  recognition.start();
+  btn.classList.remove("listening");
+  btn.textContent = "🎤 语音输入";
+  isListening = false;
+  voiceActiveIdx = -1;
 }
 
 function checkSpelling(idx) {
-  // Just save the answer — no hint/reveal during quiz
-  const input = document.getElementById('spellInput' + idx);
+  var input = document.getElementById("spellInput" + idx);
   if (!input || !input.value.trim()) return;
-  const userWord = input.value.trim().toLowerCase();
-  const correctWord = QUESTIONS[idx].word.toLowerCase();
+  var userWord = input.value.trim().toLowerCase().replace(/\s+/g, "").replace(/-/g, "");
+  var correctWord = QUESTIONS[idx].word.toLowerCase();
   userAnswers[idx] = userWord;
   answers[idx] = correctWord;
-  document.getElementById('parentHint' + idx).style.display = 'none';
 }
 
 function nextQuestion() {
-  // Check spelling first if on a spelling question
-  const q = QUESTIONS[currentQ];
-  if (q.type === 'spelling') {
-    const input = document.getElementById('spellInput' + currentQ);
+  var q = QUESTIONS[currentQ];
+  if (q.type === "spelling") {
+    var input = document.getElementById("spellInput" + currentQ);
     if (input && input.value.trim()) {
       checkSpelling(currentQ);
     }
@@ -432,47 +503,47 @@ function prevQuestion() {
 }
 
 function updateNav() {
-  document.getElementById('prevQBtn').disabled = currentQ === 0;
-  document.getElementById('nextQBtn').disabled = currentQ >= TOTAL - 1;
-  const progress = ((currentQ + 1) / TOTAL) * 100;
-  document.getElementById('progressFill').style.width = progress + '%';
+  document.getElementById("prevQBtn").disabled = currentQ === 0;
+  document.getElementById("nextQBtn").disabled = currentQ >= TOTAL - 1;
+  var progress = ((currentQ + 1) / TOTAL) * 100;
+  document.getElementById("progressFill").style.width = progress + "%";
 
-  // Count answered
-  let answered = 0;
-  userAnswers.forEach(a => { if (a !== null && a !== '') answered++; });
-  document.getElementById('liveScore').textContent = answered + '/' + TOTAL;
+  var answered = 0;
+  userAnswers.forEach(function(a) { if (a !== null && a !== "") answered++; });
+  document.getElementById("liveScore").textContent = answered + "/" + TOTAL;
 }
 
 function submitQuiz() {
-  // Check all spelling questions
-  for (let i = S_SPELL.start; i < S_SPELL.end; i++) {
-    const input = document.getElementById('spellInput' + i);
+  for (var i = S_SPELL.start; i < S_SPELL.end; i++) {
+    var input = document.getElementById("spellInput" + i);
     if (input && input.value.trim()) {
       checkSpelling(i);
     }
   }
 
-  // Count scores
-  let correct = 0;
-  let sectionCorrect = { S_SPELL: 0, S_CNEN: 0, S_ENCN: 0, S_DISC: 0 };
-  let sectionTotal = {
+  var correct = 0;
+  var sectionCorrect = { S_SPELL: 0, S_CNEN: 0, S_ENCN: 0, S_DISC: 0 };
+  var sectionTotal = {
     S_SPELL: S_SPELL.end - S_SPELL.start,
     S_CNEN: S_CNEN.end - S_CNEN.start,
     S_ENCN: S_ENCN.end - S_ENCN.start,
     S_DISC: S_DISC.end - S_DISC.start
   };
-  let wrongItems = [];
+  var wrongItems = [];
 
-  QUESTIONS.forEach((q, i) => {
-    const ans = (userAnswers[i] || '').toString().toLowerCase().trim();
-    const correctAns = (q.answer || q.word || '').toString().toLowerCase().trim();
+  QUESTIONS.forEach(function(q, i) {
+    var ans = (userAnswers[i] || "").toString().toLowerCase().trim();
+    var correctAns = (q.answer || q.word || "").toString().toLowerCase().trim();
 
-    let isCorrect = false;
-    if (q.type === 'spelling') {
-      isCorrect = ans === correctAns;
+    var isCorrect = false;
+    if (q.type === "spelling") {
+      if (ans === correctAns) {
+        isCorrect = true;
+      } else if (typeof PhonemeMatcher !== "undefined" && typeof PHONEME_DICT !== "undefined") {
+        isCorrect = PhonemeMatcher.isPhonemeMatch(ans, correctAns, PHONEME_DICT);
+      }
     } else {
-      // For multiple choice, compare the selected option text
-      isCorrect = (userAnswers[i] || '') === q.answer;
+      isCorrect = (userAnswers[i] || "") === q.answer;
     }
 
     if (isCorrect) {
@@ -482,59 +553,54 @@ function submitQuiz() {
       wrongItems.push({
         num: i + 1,
         type: q.type,
-        prompt: q.type === 'spelling' ? q.meaning :
-                q.type === 'cn_to_en' ? q.meaning :
-                q.type === 'en_to_cn' ? q.word : q.word,
-        userAnswer: userAnswers[i] || '(未作答)',
-        correctAnswer: q.type === 'spelling' ? q.word : q.answer,
+        prompt: q.type === "spelling" ? q.meaning :
+                q.type === "cn_to_en" ? q.meaning :
+                q.type === "en_to_cn" ? q.word : q.word,
+        userAnswer: userAnswers[i] || "(未作答)",
+        correctAnswer: q.type === "spelling" ? q.word : q.answer,
         section: getSectionLabel(i)
       });
     }
   });
 
-  // Show summary
-  document.getElementById('questionsContainer').style.display = 'none';
-  document.getElementById('navBtns').style.display = 'none';
-  document.getElementById('sectionLabel').style.display = 'none';
-  document.getElementById('totalScore').textContent = correct + ' / ' + TOTAL;
-  document.getElementById('totalScore').style.color = correct >= TOTAL * 0.8 ? '#27ae60' : correct >= TOTAL * 0.6 ? '#f39c12' : '#e74c3c';
+  document.getElementById("questionsContainer").style.display = "none";
+  document.getElementById("navBtns").style.display = "none";
+  document.getElementById("sectionLabel").style.display = "none";
+  document.getElementById("totalScore").textContent = correct + " / " + TOTAL;
+  document.getElementById("totalScore").style.color = correct >= TOTAL * 0.8 ? "#27ae60" : correct >= TOTAL * 0.6 ? "#f39c12" : "#e74c3c";
 
-  // Section scores
-  let secHTML = '';
-  const secNames = { S_SPELL: '🎤 语音拼读', S_CNEN: '🇨🇳→🇬🇧', S_ENCN: '🇬🇧→🇨🇳', S_DISC: '🔍 词义辨析' };
-  for (const [key, label] of Object.entries(secNames)) {
-    secHTML += '<div><b>' + sectionCorrect[key] + '/' + sectionTotal[key] + '</b><br>' + label + '</div>';
+  var secHTML = "";
+  var secNames = { S_SPELL: "🎤 语音拼读", S_CNEN: "🇨🇳→🇬🇧", S_ENCN: "🇬🇧→🇨🇳", S_DISC: "🔍 词义辨析" };
+  for (var key in secNames) {
+    if (secNames.hasOwnProperty(key)) {
+      secHTML += "<div><b>" + sectionCorrect[key] + "/" + sectionTotal[key] + "</b><br>" + secNames[key] + "</div>";
+    }
   }
-  document.getElementById('sectionScores').innerHTML = secHTML;
+  document.getElementById("sectionScores").innerHTML = secHTML;
 
-  // Wrong items
-  let wrongHTML = '<h3 style="margin-bottom:10px;">📋 错题汇总 (' + wrongItems.length + '题)</h3>';
+  var wrongHTML = "<h3 style=\"margin-bottom:10px;\">📋 错题汇总 (" + wrongItems.length + "题)</h3>";
   if (wrongItems.length === 0) {
-    wrongHTML += '<p style="text-align:center;color:#27ae60;padding:20px;">🎉 全部正确！太棒了！</p>';
+    wrongHTML += "<p style=\"text-align:center;color:#27ae60;padding:20px;\">🎉 全部正确！太棒了！</p>";
   } else {
-    wrongItems.forEach(item => {
-      wrongHTML += '<div class="wrong-item"><b>#' + item.num + '</b> [' + item.section + '] ' + item.prompt + '<br>你的答案: <span style="color:#e74c3c;">' + item.userAnswer + '</span><br>正确答案: <span class="correct-answer">' + item.correctAnswer + '</span></div>';
+    wrongItems.forEach(function(item) {
+      wrongHTML += "<div class=\"wrong-item\"><b>#" + item.num + "</b> [" + item.section + "] " + item.prompt + "<br>你的答案: <span style=\"color:#e74c3c;\">" + item.userAnswer + "</span><br>正确答案: <span class=\"correct-answer\">" + item.correctAnswer + "</span></div>";
     });
   }
-  document.getElementById('wrongList').innerHTML = wrongHTML;
-  document.getElementById('summaryPage').classList.add('show');
-
-  // Scroll to summary
-  document.getElementById('summaryPage').scrollIntoView({ behavior: 'smooth' });
+  document.getElementById("wrongList").innerHTML = wrongHTML;
+  document.getElementById("summaryPage").classList.add("show");
+  document.getElementById("summaryPage").scrollIntoView({ behavior: "smooth" });
 }
 
-// Keyboard shortcuts
-document.addEventListener('keydown', e => {
-  if (e.key === 'ArrowRight') nextQuestion();
-  if (e.key === 'ArrowLeft') prevQuestion();
-  if (e.key === 'Enter' && e.ctrlKey) submitQuiz();
-  // Number keys 1-4 for options
-  if (e.key >= '1' && e.key <= '4') {
-    const q = QUESTIONS[currentQ];
-    if (q.type !== 'spelling' && q.options) {
-      const oi = parseInt(e.key) - 1;
+document.addEventListener("keydown", function(e) {
+  if (e.key === "ArrowRight") nextQuestion();
+  if (e.key === "ArrowLeft") prevQuestion();
+  if (e.key === "Enter" && e.ctrlKey) submitQuiz();
+  if (e.key >= "1" && e.key <= "4") {
+    var q = QUESTIONS[currentQ];
+    if (q.type !== "spelling" && q.options) {
+      var oi = parseInt(e.key) - 1;
       if (oi < q.options.length) {
-        const btn = document.querySelector('#qCard' + currentQ + ' .option-btn[data-oi="' + oi + '"]');
+        var btn = document.querySelector("#qCard" + currentQ + " .option-btn[data-oi=\"" + oi + "\"]");
         if (btn) btn.click();
       }
     }

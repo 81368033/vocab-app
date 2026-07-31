@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>Day4 早读单词卡 — Amazing art</title>
+<script src="../lib/native-speech.js"></script>
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
 body {
@@ -211,21 +212,40 @@ function setMode(m) {
   renderCard();
 }
 
-function speak() {
+async function speak() {
   if (currentIndex >= WORDS.length) return;
-  synth.cancel();
   const w = WORDS[currentIndex];
-  const utterance = new SpeechSynthesisUtterance(w.word);
-  utterance.lang = 'en-US';
-  utterance.rate = 0.85;
   const btn = document.getElementById('pronounceBtn');
 
-  utterance.onstart = () => btn.classList.add('speaking');
-  utterance.onend = () => btn.classList.remove('speaking');
-  utterance.onerror = () => btn.classList.remove('speaking');
+  // Cancel any previous speech (both native and web)
+  if (typeof NativeSpeech !== 'undefined') {
+    NativeSpeech.stopSpeak();
+  } else {
+    synth.cancel();
+  }
 
-  currentUtterance = utterance;
-  synth.speak(utterance);
+  btn.classList.add('speaking');
+
+  if (typeof NativeSpeech !== 'undefined') {
+    const result = await NativeSpeech.speak(w.word, { lang: 'en-US', rate: 0.85 });
+    if (result.engine === 'none') {
+      // TTS completely unavailable — show hint once
+      const hint = document.getElementById('ttsHint');
+      if (hint) hint.style.display = 'block';
+    }
+  } else {
+    // Pure web fallback (no native-speech.js loaded)
+    const utterance = new SpeechSynthesisUtterance(w.word);
+    utterance.lang = 'en-US';
+    utterance.rate = 0.85;
+    utterance.onstart = () => btn.classList.add('speaking');
+    utterance.onend = () => btn.classList.remove('speaking');
+    utterance.onerror = () => btn.classList.remove('speaking');
+    currentUtterance = utterance;
+    synth.speak(utterance);
+  }
+
+  btn.classList.remove('speaking');
 }
 
 function markWord(type) {
